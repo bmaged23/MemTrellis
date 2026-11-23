@@ -1,0 +1,21 @@
+{
+  "milestone_id": "M01",
+  "commit": "8a4e337",
+  "implementation_summary": "Package configuration, source directory layout, protocol interfaces, and deterministic mock providers.",
+  "tests": [
+    {
+      "command": "PYTHONPATH=src pytest -v tests/unit/",
+      "exit_code": 0
+    }
+  ],
+  "datasets": [],
+  "metrics": {
+    "unit_tests_passed": 5,
+    "unit_tests_failed": 0
+  },
+  "risks": [],
+  "status": "accepted",
+  "next_actions": [
+    "Proceed to Milestone M02: Canonical event archive, SQLite implementation, idempotency, and replay integrity."
+  ]
+}
