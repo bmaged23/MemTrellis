@@ -1,0 +1,243 @@
+"""SQLite canonical store implementation for append-only event ledger and tamper detection."""
+
+import json
+import sqlite3
+from typing import Any, Dict, List, Optional
+
+from agent_memory.core.models import Event, MemoryScope
+
+
+class SQLiteEventStore:
+    """Append-only canonical event store backed by SQLite with transactional guarantees."""
+
+    def __init__(self, db_path: str = ":memory:") -> None:
+        self.db_path = db_path
+        self._conn = sqlite3.connect(db_path, check_same_thread=False)
+        self._conn.row_factory = sqlite3.Row
+        self._init_db()
+
+    def _init_db(self) -> None:
+        with self._conn:
+            self._conn.execute(
+                """
+                CREATE TABLE IF NOT EXISTS events (
+                    event_id TEXT PRIMARY KEY,
+                    tenant_id TEXT NOT NULL,
+                    user_id TEXT NOT NULL,
+                    conversation_id TEXT NOT NULL,
+                    project_id TEXT,
+                    task_id TEXT,
+                    ordinal INTEGER NOT NULL,
+                    role TEXT NOT NULL,
+                    content TEXT,
+                    content_ref TEXT,
+                    source_type TEXT NOT NULL,
+                    idempotency_key TEXT,
+                    previous_checksum TEXT,
+                    checksum TEXT NOT NULL,
+                    visibility TEXT NOT NULL,
+                    schema_version INTEGER NOT NULL,
+                    metadata_json TEXT NOT NULL,
+                    created_at TEXT NOT NULL,
+                    is_tombstoned INTEGER DEFAULT 0,
+                    UNIQUE(tenant_id, conversation_id, ordinal),
+                    UNIQUE(tenant_id, idempotency_key)
+                );
+                """
+            )
+            self._conn.execute(
+                """
+                CREATE INDEX IF NOT EXISTS idx_events_lookup
+                ON events(tenant_id, conversation_id, ordinal);
+                """
+            )
+
+    def append_event(self, event: Event) -> Event:
+        """Appends an event to the ledger atomically with idempotency and hash verification."""
+        with self._conn:
+            # Check idempotency first if key is provided
+            if event.idempotency_key:
+                cur = self._conn.execute(
+                    "SELECT * FROM events WHERE tenant_id = ? AND idempotency_key = ?",
+                    (event.tenant_id, event.idempotency_key),
+                )
+                row = cur.fetchone()
+                if row:
+                    return self._row_to_event(row)
+
+            # Check existing event_id
+            cur = self._conn.execute(
+                "SELECT * FROM events WHERE tenant_id = ? AND event_id = ?",
+                (event.tenant_id, event.event_id),
+            )
+            row = cur.fetchone()
+            if row:
+                return self._row_to_event(row)
+
+            # Determine next ordinal and last checksum if not set
+            cur = self._conn.execute(
+                """
+                SELECT ordinal, checksum FROM events
+                WHERE tenant_id = ? AND conversation_id = ?
+                ORDER BY ordinal DESC LIMIT 1
+                """,
+                (event.tenant_id, event.conversation_id),
+            )
+            last_row = cur.fetchone()
+            expected_ordinal = (last_row["ordinal"] + 1) if last_row else 0
+            last_checksum = last_row["checksum"] if last_row else "sha256:0"
+
+            ordinal = event.ordinal if event.ordinal >= 0 else expected_ordinal
+            prev_checksum = event.previous_checksum or last_checksum
+
+            # Construct verified event
+            computed_event = Event(
+                event_id=event.event_id,
+                tenant_id=event.tenant_id,
+                user_id=event.user_id,
+                conversation_id=event.conversation_id,
+                project_id=event.project_id,
+                task_id=event.task_id,
+                ordinal=ordinal,
+                role=event.role,
+                content=event.content,
+                content_ref=event.content_ref,
+                source_type=event.source_type,
+                idempotency_key=event.idempotency_key,
+                previous_checksum=prev_checksum,
+                checksum=None,
+                visibility=event.visibility,
+                schema_version=event.schema_version,
+                metadata=event.metadata,
+                created_at=event.created_at,
+            )
+            final_checksum = computed_event.calculate_checksum()
+            final_event = Event(
+                event_id=computed_event.event_id,
+                tenant_id=computed_event.tenant_id,
+                user_id=computed_event.user_id,
+                conversation_id=computed_event.conversation_id,
+                project_id=computed_event.project_id,
+                task_id=computed_event.task_id,
+                ordinal=computed_event.ordinal,
+                role=computed_event.role,
+                content=computed_event.content,
+                content_ref=computed_event.content_ref,
+                source_type=computed_event.source_type,
+                idempotency_key=computed_event.idempotency_key,
+                previous_checksum=computed_event.previous_checksum,
+                checksum=final_checksum,
+                visibility=computed_event.visibility,
+                schema_version=computed_event.schema_version,
+                metadata=computed_event.metadata,
+                created_at=computed_event.created_at,
+            )
+
+            self._conn.execute(
+                """
+                INSERT INTO events (
+                    event_id, tenant_id, user_id, conversation_id, project_id, task_id,
+                    ordinal, role, content, content_ref, source_type, idempotency_key,
+                    previous_checksum, checksum, visibility, schema_version, metadata_json,
+                    created_at, is_tombstoned
+                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 0)
+                """,
+                (
+                    final_event.event_id,
+                    final_event.tenant_id,
+                    final_event.user_id,
+                    final_event.conversation_id,
+                    final_event.project_id,
+                    final_event.task_id,
+                    final_event.ordinal,
+                    final_event.role,
+                    final_event.content,
+                    final_event.content_ref,
+                    final_event.source_type,
+                    final_event.idempotency_key,
+                    final_event.previous_checksum,
+                    final_event.checksum,
+                    final_event.visibility,
+                    final_event.schema_version,
+                    json.dumps(final_event.metadata),
+                    final_event.created_at,
+                ),
+            )
+            return final_event
+
+    def get_event(self, tenant_id: str, event_id: str) -> Optional[Event]:
+        """Fetch a single event with strict tenant isolation."""
+        cur = self._conn.execute(
+            "SELECT * FROM events WHERE tenant_id = ? AND event_id = ? AND is_tombstoned = 0",
+            (tenant_id, event_id),
+        )
+        row = cur.fetchone()
+        return self._row_to_event(row) if row else None
+
+    def replay_events(
+        self,
+        tenant_id: str,
+        conversation_id: str,
+        from_ordinal: int = 0,
+        limit: int = 100,
+        include_tombstoned: bool = False,
+    ) -> List[Event]:
+        """Replay conversation events in strict ordinal sequence with tenant boundary."""
+        cond = "AND is_tombstoned = 0" if not include_tombstoned else ""
+        cur = self._conn.execute(
+            f"""
+            SELECT * FROM events
+            WHERE tenant_id = ? AND conversation_id = ? AND ordinal >= ? {cond}
+            ORDER BY ordinal ASC
+            LIMIT ?
+            """,
+            (tenant_id, conversation_id, from_ordinal, limit),
+        )
+        return [self._row_to_event(r) for r in cur.fetchall()]
+
+    def verify_integrity(self, tenant_id: str, conversation_id: str) -> bool:
+        """Verifies hash chain integrity for the specified conversation."""
+        events = self.replay_events(tenant_id, conversation_id, limit=10000, include_tombstoned=True)
+        expected_prev = "sha256:0"
+        for evt in events:
+            if evt.previous_checksum != expected_prev:
+                return False
+            expected_checksum = evt.calculate_checksum()
+            if evt.checksum != expected_checksum:
+                return False
+            expected_prev = evt.checksum
+        return True
+
+    def tombstone_event(self, tenant_id: str, event_id: str) -> bool:
+        """Tombstones an event for deletion without breaking hash continuity."""
+        with self._conn:
+            cur = self._conn.execute(
+                "UPDATE events SET is_tombstoned = 1 WHERE tenant_id = ? AND event_id = ?",
+                (tenant_id, event_id),
+            )
+            return cur.rowcount > 0
+
+    def close(self) -> None:
+        self._conn.close()
+
+    def _row_to_event(self, row: sqlite3.Row) -> Event:
+        return Event(
+            event_id=row["event_id"],
+            tenant_id=row["tenant_id"],
+            user_id=row["user_id"],
+            conversation_id=row["conversation_id"],
+            project_id=row["project_id"],
+            task_id=row["task_id"],
+            ordinal=row["ordinal"],
+            role=row["role"],
+            content=row["content"],
+            content_ref=row["content_ref"],
+            source_type=row["source_type"],
+            idempotency_key=row["idempotency_key"],
+            previous_checksum=row["previous_checksum"],
+            checksum=row["checksum"],
+            visibility=row["visibility"],
+            schema_version=row["schema_version"],
+            metadata=json.loads(row["metadata_json"]),
+            created_at=row["created_at"],
+        )

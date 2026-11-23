@@ -20,12 +20,21 @@ class Event:
     content: Optional[str] = None
     content_ref: Optional[str] = None
     project_id: Optional[str] = None
+    task_id: Optional[str] = None
+    source_type: str = "conversation"
+    idempotency_key: Optional[str] = None
+    previous_checksum: Optional[str] = None
     checksum: Optional[str] = None
     visibility: str = "public"
+    schema_version: int = 1
     metadata: Dict[str, Any] = field(default_factory=dict)
 
     def calculate_checksum(self) -> str:
-        payload = f"{self.tenant_id}:{self.conversation_id}:{self.ordinal}:{self.role}:{self.content or ''}"
+        payload = (
+            f"{self.tenant_id}:{self.conversation_id}:{self.ordinal}:"
+            f"{self.role}:{self.content or ''}:{self.content_ref or ''}:"
+            f"{self.previous_checksum or ''}:{self.schema_version}"
+        )
         return f"sha256:{hashlib.sha256(payload.encode('utf-8')).hexdigest()}"
 
 
