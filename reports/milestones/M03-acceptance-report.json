@@ -1,0 +1,24 @@
+{
+  "milestone_id": "M03",
+  "commit": "pending",
+  "implementation_summary": "Level 1 Short-Term Memory implementation with dynamic token budgeting, deterministic context trimming, atomic tool-call pair preservation, session checkpoints, B0/B1 baseline runners, and MemoryEngine L1 entrypoint.",
+  "tests": [
+    {
+      "command": "PYTHONPATH=src pytest -v tests/unit/test_m03_level1_stm.py",
+      "exit_code": 0
+    }
+  ],
+  "datasets": [],
+  "metrics": {
+    "unit_tests_passed": 5,
+    "total_suite_passed": 15,
+    "context_overflow_count": 0,
+    "malformed_tool_traces": 0,
+    "l1_smoke_demo_passed": true
+  },
+  "risks": [],
+  "status": "accepted",
+  "next_actions": [
+    "Proceed to Milestone M04: Episode boundary detector and chunk processor."
+  ]
+}
