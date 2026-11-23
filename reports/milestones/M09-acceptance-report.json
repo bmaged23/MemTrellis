@@ -1,6 +1,6 @@
 {
   "milestone_id": "M09",
-  "commit": "pending",
+  "commit": "731a55d",
   "implementation_summary": "Long-Term Memory promotion decision router (PROMOTE_DURABLE, KEEP_TRANSIENT, EXPIRE, REJECT), persistent cross-conversation LTM store with strict project/user/tenant scoping, version superseding with read-your-writes guarantees, export/delete API, and source provenance audits.",
   "tests": [
     {
