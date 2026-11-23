@@ -1,0 +1,23 @@
+{
+  "milestone_id": "M04",
+  "commit": "pending",
+  "implementation_summary": "Episode lifecycle management (OPEN/PAUSED/CLOSED/REVISITED), episode boundary detector evaluating topics/milestones/digressions/tokens, and chunk processor with atomic tool-pair preservation and verified complete source coverage.",
+  "tests": [
+    {
+      "command": "PYTHONPATH=src pytest -v tests/unit/test_m04_episodes.py",
+      "exit_code": 0
+    }
+  ],
+  "datasets": [],
+  "metrics": {
+    "unit_tests_passed": 3,
+    "total_suite_passed": 18,
+    "source_span_coverage_percent": 100.0,
+    "broken_tool_pair_count": 0
+  },
+  "risks": [],
+  "status": "accepted",
+  "next_actions": [
+    "Proceed to Milestone M05: Episode summarizer and summary index."
+  ]
+}
