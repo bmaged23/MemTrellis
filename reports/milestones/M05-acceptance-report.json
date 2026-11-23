@@ -1,6 +1,6 @@
 {
   "milestone_id": "M05",
-  "commit": "pending",
+  "commit": "89d7f07",
   "implementation_summary": "Episode summarizer producing structured source-backed summaries (decisions, rationale, unresolved work, anchored event IDs), episode consolidation engine (ADD/LINK/MERGE/REVISE/SKIP), dual indexing with Depth D3 original event fallback, and baselines B2/B3.",
   "tests": [
     {
