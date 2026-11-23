@@ -1,6 +1,6 @@
 {
   "milestone_id": "M07",
-  "commit": "pending",
+  "commit": "caaa591",
   "implementation_summary": "Fact reconciliation engine (ADD/LINK/UPDATE/SUPERSEDE/MERGE/SKIP/REVIEW/RETRACT) enforcing explicit vs tentative authority, monotonic fact revisions with supersedes_id lineage, relationship graph manager with dependency traversal, and SQLite persistent store with point-in-time as-of queries.",
   "tests": [
     {
