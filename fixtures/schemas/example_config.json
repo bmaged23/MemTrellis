@@ -1,0 +1,41 @@
+{
+  "level": 3,
+  "profile": "fact-centric",
+  "stm": {
+    "max_context_tokens": 12000,
+    "recent_tokens": 6000,
+    "compaction_threshold": 0.8
+  },
+  "episode": {
+    "enabled": false,
+    "max_source_tokens": 3500,
+    "summary_tokens": 350
+  },
+  "facts": {
+    "enabled": true,
+    "related_candidate_k": 10
+  },
+  "retrieval": {
+    "hybrid": true,
+    "original_fallback": true,
+    "max_depth": "D2"
+  },
+  "ltm": {
+    "promotion_policy": "evidence_based"
+  },
+  "storage": {
+    "driver": "postgres",
+    "vector": "pgvector",
+    "connection_uri": "postgresql://user:pass@localhost:5432/memtrellis"
+  },
+  "security": {
+    "enforce_scope": true,
+    "deletion_propagation": true,
+    "redact_pii": false
+  },
+  "evaluation": {
+    "tracing": true,
+    "deterministic_replay": true,
+    "cloud_eval_enabled": false
+  }
+}

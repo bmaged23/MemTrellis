@@ -1,0 +1,27 @@
+{
+  "episode_id": "ep_042",
+  "tenant_id": "tenant_prod",
+  "user_id": "user_42",
+  "project_id": "proj_trellis",
+  "conversation_id": "conv_99",
+  "topic": "Vector Store Isolation Design",
+  "status": "closed",
+  "source_spans": [
+    {
+      "conversation_id": "conv_99",
+      "start_seq": 1,
+      "end_seq": 12
+    }
+  ],
+  "summary_text": "Agreed on strict tenant filtering at storage layer before vector similarity search.",
+  "claim_evidence": [
+    {
+      "claim_id": "fact_102",
+      "source_event_ids": ["evt_1001"]
+    }
+  ],
+  "summary_revision": 1,
+  "index_state": "searchable",
+  "links": [],
+  "created_at": "2026-11-23T10:15:00Z"
+}

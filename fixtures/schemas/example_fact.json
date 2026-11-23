@@ -1,0 +1,22 @@
+{
+  "fact_id": "fact_102",
+  "tenant_id": "tenant_prod",
+  "user_id": "user_42",
+  "project_id": "proj_trellis",
+  "conversation_id": "conv_99",
+  "entity_id": "vector_search",
+  "attribute": "isolation_policy",
+  "value_json": "strict_tenant_filter",
+  "claim_type": "constraint",
+  "assertion_status": "confirmed",
+  "lifecycle": "active_durable",
+  "valid_from": "2026-11-23T10:00:00Z",
+  "valid_to": null,
+  "observed_at": "2026-11-23T10:00:05Z",
+  "revision": 1,
+  "supersedes_id": null,
+  "source_event_ids": ["evt_1001"],
+  "embedding_model": "bge-m3",
+  "index_state": "searchable",
+  "pii_class": null
+}

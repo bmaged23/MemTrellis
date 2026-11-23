@@ -1,0 +1,113 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "RoutingDecisionsCatalog",
+  "description": "Exhaustive categorization of 100% of routing decisions defined in AI Memory Framework spec sections 7.1, 7.2, and 7.3",
+  "indexing_decisions": [
+    {
+      "signal_id": "IDX-01",
+      "input_signal": "Greeting / general knowledge question",
+      "facts_route": "NO_OP",
+      "facts_rationale": "No extraction unless new facts emerge",
+      "episode_route": "NO_OP",
+      "episode_rationale": "Do not index"
+    },
+    {
+      "signal_id": "IDX-02",
+      "input_signal": "Explicit durable project decision",
+      "facts_route": "EXTRACT_AND_RECONCILE",
+      "facts_rationale": "Extract, reconcile, consider LTM promotion",
+      "episode_route": "CONDITIONAL",
+      "episode_rationale": "Index only if milestone or boundary reached"
+    },
+    {
+      "signal_id": "IDX-03",
+      "input_signal": "Actual topic completion",
+      "facts_route": "FLUSH_CANDIDATES",
+      "facts_rationale": "Flush pending candidate review buffer",
+      "episode_route": "FINALIZE_AND_INDEX",
+      "episode_rationale": "Finalize open episode and index chunk summaries"
+    },
+    {
+      "signal_id": "IDX-04",
+      "input_signal": "Brief digression (1-2 turns)",
+      "facts_route": "CHECK_FACTS",
+      "facts_rationale": "Check candidate facts without forcing topic close",
+      "episode_route": "PAUSE",
+      "episode_rationale": "Pause active episode, do not force close"
+    },
+    {
+      "signal_id": "IDX-05",
+      "input_signal": "Source-token threshold exceeded",
+      "facts_route": "PRE_COMPACTION_REVIEW",
+      "facts_rationale": "Review pending turn range before compaction",
+      "episode_route": "SEGMENT_SUBEPISODE",
+      "episode_rationale": "Segment older coherent ranges into subepisodes"
+    },
+    {
+      "signal_id": "IDX-06",
+      "input_signal": "Session termination / crash recovery",
+      "facts_route": "RETRY_UNPROCESSED",
+      "facts_rationale": "Retry unprocessed facts from canonical outbox",
+      "episode_route": "FINALIZE_IF_ADEQUATE",
+      "episode_rationale": "Finalize episode if adequate context exists"
+    },
+    {
+      "signal_id": "IDX-07",
+      "input_signal": "Existing duplicate content",
+      "facts_route": "SKIP_OR_ATTACH",
+      "facts_rationale": "Consolidator SKIP or attach evidence",
+      "episode_route": "DEDUP",
+      "episode_rationale": "Episode deduplication before index"
+    }
+  ],
+  "retrieval_decisions": [
+    {
+      "intent_id": "RET-01",
+      "query_intent": "What is the current setting?",
+      "structured_facts_route": "ACTIVE_SCOPED_FACTS",
+      "historical_episodes_route": "OMIT",
+      "evidence_fallback": "NONE",
+      "depth": "D1"
+    },
+    {
+      "intent_id": "RET-02",
+      "query_intent": "Why did we choose it?",
+      "structured_facts_route": "CURRENT_STATE_PLUS_HISTORY",
+      "historical_episodes_route": "RETRIEVE_DECISION_EPISODE",
+      "evidence_fallback": "NONE",
+      "depth": "D2"
+    },
+    {
+      "intent_id": "RET-03",
+      "query_intent": "What exactly did I say?",
+      "structured_facts_route": "SCOPE_AND_POINTERS_ONLY",
+      "historical_episodes_route": "OMIT",
+      "evidence_fallback": "DIRECT_ORIGINAL_EVENT",
+      "depth": "D3"
+    },
+    {
+      "intent_id": "RET-04",
+      "query_intent": "Continue implementation",
+      "structured_facts_route": "ACTIVE_CONSTRAINTS_AND_STATE",
+      "historical_episodes_route": "RECENT_OLDER_EPISODE",
+      "evidence_fallback": "NONE",
+      "depth": "D2"
+    },
+    {
+      "intent_id": "RET-05",
+      "query_intent": "Recap timeline",
+      "structured_facts_route": "TEMPORAL_FACT_VERSIONS",
+      "historical_episodes_route": "CHRONOLOGICAL_SUMMARIES",
+      "evidence_fallback": "NONE",
+      "depth": "D2"
+    },
+    {
+      "intent_id": "RET-06",
+      "query_intent": "Unrelated general question",
+      "structured_facts_route": "NONE",
+      "historical_episodes_route": "NONE",
+      "evidence_fallback": "NONE",
+      "depth": "D1"
+    }
+  ]
+}

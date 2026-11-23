@@ -1,0 +1,114 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://memtrellis.dev/schemas/config.schema.json",
+  "title": "MemoryConfiguration",
+  "description": "Schema for MemTrellis configuration contracts and profile options",
+  "type": "object",
+  "properties": {
+    "level": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 5,
+      "default": 1
+    },
+    "profile": {
+      "type": "string",
+      "enum": [
+        "chat-lite",
+        "conversation",
+        "fact-centric",
+        "coding-agent",
+        "research",
+        "team-multi-agent",
+        "adaptive-full"
+      ],
+      "default": "chat-lite"
+    },
+    "stm": {
+      "type": "object",
+      "properties": {
+        "max_context_tokens": { "type": "integer", "default": 8000 },
+        "recent_tokens": { "type": "integer", "default": 4000 },
+        "compaction_threshold": { "type": "number", "minimum": 0.5, "maximum": 0.95, "default": 0.8 }
+      },
+      "required": ["max_context_tokens", "recent_tokens"]
+    },
+    "episode": {
+      "type": "object",
+      "properties": {
+        "enabled": { "type": "boolean", "default": false },
+        "max_source_tokens": { "type": "integer", "default": 3500 },
+        "summary_tokens": { "type": "integer", "default": 350 }
+      },
+      "required": ["enabled"]
+    },
+    "facts": {
+      "type": "object",
+      "properties": {
+        "enabled": { "type": "boolean", "default": false },
+        "related_candidate_k": { "type": "integer", "default": 10 }
+      },
+      "required": ["enabled"]
+    },
+    "retrieval": {
+      "type": "object",
+      "properties": {
+        "hybrid": { "type": "boolean", "default": false },
+        "original_fallback": { "type": "boolean", "default": true },
+        "max_depth": { "type": "string", "enum": ["D1", "D2", "D3"], "default": "D1" }
+      },
+      "required": ["hybrid", "original_fallback"]
+    },
+    "ltm": {
+      "type": "object",
+      "properties": {
+        "promotion_policy": {
+          "type": "string",
+          "enum": ["none", "evidence_based", "explicit_only", "eager"],
+          "default": "evidence_based"
+        }
+      },
+      "required": ["promotion_policy"]
+    },
+    "storage": {
+      "type": "object",
+      "properties": {
+        "driver": { "type": "string", "enum": ["sqlite", "postgres"], "default": "sqlite" },
+        "vector": { "type": "string", "enum": ["none", "sqlite_vec", "pgvector", "qdrant"], "default": "none" },
+        "connection_uri": { "type": "string", "default": ":memory:" }
+      },
+      "required": ["driver"]
+    },
+    "security": {
+      "type": "object",
+      "properties": {
+        "enforce_scope": { "type": "boolean", "default": true },
+        "deletion_propagation": { "type": "boolean", "default": true },
+        "redact_pii": { "type": "boolean", "default": false }
+      },
+      "required": ["enforce_scope", "deletion_propagation"]
+    },
+    "evaluation": {
+      "type": "object",
+      "properties": {
+        "tracing": { "type": "boolean", "default": true },
+        "deterministic_replay": { "type": "boolean", "default": true },
+        "cloud_eval_enabled": { "type": "boolean", "default": false }
+      },
+      "required": ["tracing", "deterministic_replay"]
+    }
+  },
+  "required": [
+    "level",
+    "profile",
+    "stm",
+    "episode",
+    "facts",
+    "retrieval",
+    "ltm",
+    "storage",
+    "security",
+    "evaluation"
+  ],
+  "additionalProperties": false
+}

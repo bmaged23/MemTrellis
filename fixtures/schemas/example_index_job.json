@@ -1,0 +1,10 @@
+{
+  "job_id": "job_991",
+  "memory_id": "fact_102",
+  "projection_name": "vector_bge_m3",
+  "target_version": 1,
+  "state": "pending",
+  "attempts": 0,
+  "last_error": null,
+  "committed_at": "2026-11-23T10:00:06Z"
+}

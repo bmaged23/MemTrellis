@@ -1,0 +1,63 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://memtrellis.dev/schemas/relation.schema.json",
+  "title": "EntityRelation",
+  "description": "Schema for typed directional links between entities, facts, and episodes",
+  "type": "object",
+  "properties": {
+    "relation_id": {
+      "type": "string",
+      "description": "Unique relation identifier"
+    },
+    "tenant_id": {
+      "type": "string",
+      "description": "Mandatory tenant boundary identifier"
+    },
+    "from_id": {
+      "type": "string",
+      "description": "Source entity or fact ID"
+    },
+    "to_id": {
+      "type": "string",
+      "description": "Target entity or fact ID"
+    },
+    "relation_type": {
+      "type": "string",
+      "enum": [
+        "part_of",
+        "depends_on",
+        "configured_by",
+        "supports",
+        "contradicts",
+        "supersedes",
+        "references_episode",
+        "derived_from"
+      ]
+    },
+    "source_event_ids": {
+      "type": "array",
+      "items": { "type": "string" },
+      "minItems": 1
+    },
+    "status": {
+      "type": "string",
+      "enum": ["active", "needs_review", "superseded", "deleted"],
+      "default": "active"
+    },
+    "created_at": {
+      "type": "string",
+      "format": "date-time"
+    }
+  },
+  "required": [
+    "relation_id",
+    "tenant_id",
+    "from_id",
+    "to_id",
+    "relation_type",
+    "source_event_ids",
+    "status",
+    "created_at"
+  ],
+  "additionalProperties": false
+}

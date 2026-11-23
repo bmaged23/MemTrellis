@@ -1,0 +1,125 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://memtrellis.dev/schemas/fact.schema.json",
+  "title": "StructuredFact",
+  "description": "Canonical schema for versioned, atomic structured facts in MemTrellis",
+  "type": "object",
+  "properties": {
+    "fact_id": {
+      "type": "string",
+      "description": "Unique stable identifier for the fact"
+    },
+    "tenant_id": {
+      "type": "string",
+      "description": "Mandatory tenant boundary identifier"
+    },
+    "user_id": {
+      "type": "string",
+      "description": "User identifier"
+    },
+    "project_id": {
+      "type": ["string", "null"],
+      "description": "Project scope identifier"
+    },
+    "conversation_id": {
+      "type": ["string", "null"],
+      "description": "Originating conversation ID"
+    },
+    "entity_id": {
+      "type": "string",
+      "description": "Normalized entity identifier"
+    },
+    "attribute": {
+      "type": "string",
+      "description": "Entity attribute key"
+    },
+    "value_json": {
+      "description": "Value payload (scalar, array, or JSON object)"
+    },
+    "claim_type": {
+      "type": "string",
+      "enum": [
+        "explicit_decision",
+        "preference",
+        "constraint",
+        "state",
+        "observation",
+        "tentative_plan"
+      ]
+    },
+    "assertion_status": {
+      "type": "string",
+      "enum": ["candidate", "confirmed", "inferred", "refuted", "tentative"]
+    },
+    "lifecycle": {
+      "type": "string",
+      "enum": [
+        "candidate",
+        "active_transient",
+        "active_durable",
+        "needs_review",
+        "superseded",
+        "expired",
+        "deleted"
+      ]
+    },
+    "valid_from": {
+      "type": ["string", "null"],
+      "format": "date-time",
+      "description": "Timestamp when the claim became valid in real world"
+    },
+    "valid_to": {
+      "type": ["string", "null"],
+      "format": "date-time",
+      "description": "Timestamp when validity ends"
+    },
+    "observed_at": {
+      "type": "string",
+      "format": "date-time",
+      "description": "Timestamp when the system observed this fact"
+    },
+    "revision": {
+      "type": "integer",
+      "minimum": 1,
+      "description": "Monotonic version number for this fact key"
+    },
+    "supersedes_id": {
+      "type": ["string", "null"],
+      "description": "Preceding fact ID superseded by this revision"
+    },
+    "source_event_ids": {
+      "type": "array",
+      "items": { "type": "string" },
+      "minItems": 1,
+      "description": "Pointers to source events grounding this fact"
+    },
+    "embedding_model": {
+      "type": ["string", "null"],
+      "description": "Identifier of embedding model used to project this fact"
+    },
+    "index_state": {
+      "type": "string",
+      "enum": ["pending", "searchable", "stale", "failed", "deleted"],
+      "default": "pending"
+    },
+    "pii_class": {
+      "type": ["string", "null"],
+      "description": "PII classification label if applicable"
+    }
+  },
+  "required": [
+    "fact_id",
+    "tenant_id",
+    "user_id",
+    "entity_id",
+    "attribute",
+    "value_json",
+    "claim_type",
+    "assertion_status",
+    "lifecycle",
+    "observed_at",
+    "revision",
+    "source_event_ids"
+  ],
+  "additionalProperties": false
+}

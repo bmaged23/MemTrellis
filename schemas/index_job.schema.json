@@ -1,0 +1,60 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://memtrellis.dev/schemas/index_job.schema.json",
+  "title": "IndexJob",
+  "description": "Schema for transactional outbox jobs managing derived search projections",
+  "type": "object",
+  "properties": {
+    "job_id": {
+      "type": "string",
+      "description": "Unique job identifier"
+    },
+    "memory_id": {
+      "type": "string",
+      "description": "Target fact or episode identifier"
+    },
+    "projection_name": {
+      "type": "string",
+      "description": "Target projection name (e.g. vector_bge_m3, bm25_facts)"
+    },
+    "target_version": {
+      "type": "integer",
+      "minimum": 1,
+      "description": "Revision of the canonical record targeted for indexing"
+    },
+    "state": {
+      "type": "string",
+      "enum": [
+        "pending",
+        "processing",
+        "searchable",
+        "retryable_failure",
+        "dead_letter"
+      ],
+      "default": "pending"
+    },
+    "attempts": {
+      "type": "integer",
+      "minimum": 0,
+      "default": 0
+    },
+    "last_error": {
+      "type": ["string", "null"],
+      "default": null
+    },
+    "committed_at": {
+      "type": "string",
+      "format": "date-time"
+    }
+  },
+  "required": [
+    "job_id",
+    "memory_id",
+    "projection_name",
+    "target_version",
+    "state",
+    "attempts",
+    "committed_at"
+  ],
+  "additionalProperties": false
+}

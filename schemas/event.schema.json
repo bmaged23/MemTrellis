@@ -1,0 +1,78 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://memtrellis.dev/schemas/event.schema.json",
+  "title": "CanonicalEvent",
+  "description": "Schema for canonical append-only events in MemTrellis",
+  "type": "object",
+  "properties": {
+    "event_id": {
+      "type": "string",
+      "description": "Unique immutable identifier for the event"
+    },
+    "tenant_id": {
+      "type": "string",
+      "description": "Mandatory tenant boundary identifier"
+    },
+    "user_id": {
+      "type": "string",
+      "description": "User identifier associated with the event"
+    },
+    "conversation_id": {
+      "type": "string",
+      "description": "Conversation or session identifier"
+    },
+    "project_id": {
+      "type": ["string", "null"],
+      "description": "Optional project scope identifier"
+    },
+    "ordinal": {
+      "type": "integer",
+      "minimum": 0,
+      "description": "Monotonically increasing sequence number within conversation"
+    },
+    "role": {
+      "type": "string",
+      "enum": ["user", "assistant", "system", "tool"],
+      "description": "Originator role for the event"
+    },
+    "content": {
+      "type": ["string", "null"],
+      "description": "Raw textual content of the event"
+    },
+    "content_ref": {
+      "type": ["string", "null"],
+      "description": "External reference URI for bulky multimodal/binary content"
+    },
+    "created_at": {
+      "type": "string",
+      "format": "date-time",
+      "description": "ISO-8601 UTC timestamp of creation"
+    },
+    "checksum": {
+      "type": "string",
+      "pattern": "^sha256:[a-f0-9]{64}$",
+      "description": "Cryptographic SHA-256 hash of event content and metadata"
+    },
+    "visibility": {
+      "type": "string",
+      "enum": ["public", "private", "tenant", "project"],
+      "default": "public"
+    },
+    "metadata": {
+      "type": "object",
+      "description": "Arbitrary structured metadata",
+      "default": {}
+    }
+  },
+  "required": [
+    "event_id",
+    "tenant_id",
+    "user_id",
+    "conversation_id",
+    "ordinal",
+    "role",
+    "created_at",
+    "checksum"
+  ],
+  "additionalProperties": false
+}
