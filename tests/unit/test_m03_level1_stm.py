@@ -169,37 +169,41 @@ def test_baseline_runners():
 
 
 def test_l1_smoke_demo_end_to_end():
-    engine = MemoryEngine()
-    try:
-        # Ingest user and assistant turns
-        evt1 = engine.ingest(
-            tenant_id="t_demo",
-            user_id="u_demo",
-            conversation_id="c_demo",
-            role="user",
-            content="What database should we use?",
-        )
-        assert evt1.ordinal == 0
+    import asyncio
+    async def _run():
+        engine = MemoryEngine()
+        try:
+            # Ingest user and assistant turns
+            evt1 = engine.ingest(
+                tenant_id="t_demo",
+                user_id="u_demo",
+                conversation_id="c_demo",
+                role="user",
+                content="What database should we use?",
+            )
+            assert evt1.ordinal == 0
 
-        evt2 = engine.ingest(
-            tenant_id="t_demo",
-            user_id="u_demo",
-            conversation_id="c_demo",
-            role="assistant",
-            content="We should use SQLite for local L1 and PostgreSQL for L4.",
-        )
-        assert evt2.ordinal == 1
+            evt2 = engine.ingest(
+                tenant_id="t_demo",
+                user_id="u_demo",
+                conversation_id="c_demo",
+                role="assistant",
+                content="We should use SQLite for local L1 and PostgreSQL for L4.",
+            )
+            assert evt2.ordinal == 1
 
-        # Build context
-        messages, manifest = engine.build_context(
-            tenant_id="t_demo",
-            conversation_id="c_demo",
-            system_instruction="You are a software architect.",
-        )
-        assert len(messages) == 3
-        assert messages[0]["role"] == "system"
-        assert messages[1]["content"] == "What database should we use?"
-        assert messages[2]["role"] == "assistant"
-        assert len(manifest.included_event_ids) == 2
-    finally:
-        engine.close()
+            # Build context
+            messages, manifest = await engine.build_context(
+                tenant_id="t_demo",
+                conversation_id="c_demo",
+                system_instruction="You are a software architect.",
+            )
+            assert len(messages) == 3
+            assert messages[0]["role"] == "system"
+            assert messages[1]["content"] == "What database should we use?"
+            assert messages[2]["role"] == "assistant"
+            assert len(manifest.included_event_ids) == 2
+        finally:
+            engine.close()
+
+    asyncio.run(_run())

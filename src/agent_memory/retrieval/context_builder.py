@@ -1,0 +1,136 @@
+"""Unified context builder integrating facts, episode summaries, and evidence fallback."""
+
+from typing import Any, Dict, List, Optional, Tuple
+
+from agent_memory.core.budget import ContextManifest, TokenBudgetConfig
+from agent_memory.core.models import Episode, Event, Fact
+from agent_memory.core.protocols import TokenCounter
+
+
+class UnifiedSTMContextBuilder:
+    """Combines exact turns, active state, facts, summaries, and fallback evidence into bounded prompts."""
+
+    def __init__(
+        self,
+        token_counter: TokenCounter,
+        budget_config: Optional[TokenBudgetConfig] = None,
+    ) -> None:
+        self.token_counter = token_counter
+        self.budget_config = budget_config or TokenBudgetConfig()
+
+    def build_prompt_context(
+        self,
+        recent_events: List[Event],
+        active_facts: List[Fact],
+        episodes: List[Episode],
+        fallback_events: List[Event],
+        system_instruction: Optional[str] = None,
+        mandatory_constraints: Optional[List[str]] = None,
+        model: str = "mock",
+    ) -> Tuple[List[Dict[str, str]], ContextManifest]:
+        """Assembles prompt messages with dynamic budget allocation and manifest auditing."""
+        sys_tokens = (
+            self.token_counter.count_text(system_instruction, model=model)
+            if system_instruction
+            else 0
+        )
+
+        constraints_text = (
+            "\n".join([f"- {c}" for c in mandatory_constraints])
+            if mandatory_constraints
+            else ""
+        )
+        constraint_tokens = (
+            self.token_counter.count_text(constraints_text, model=model)
+            if constraints_text
+            else 0
+        )
+
+        manifest = ContextManifest(
+            total_budget=self.budget_config.max_context_tokens,
+            used_tokens=sys_tokens + constraint_tokens,
+            system_tokens=sys_tokens,
+            state_tokens=constraint_tokens,
+            reserved_output_tokens=self.budget_config.reserved_output_tokens,
+        )
+
+        final_messages: List[Dict[str, str]] = []
+        if system_instruction:
+            final_messages.append({"role": "system", "content": system_instruction})
+
+        if constraints_text:
+            final_messages.append(
+                {"role": "system", "content": f"<mandatory_constraints>\n{constraints_text}\n</mandatory_constraints>"}
+            )
+
+        # Budget remaining for dynamic memory (facts, episodes, evidence, history)
+        remaining_budget = max(
+            0,
+            self.budget_config.max_context_tokens
+            - (manifest.used_tokens + self.budget_config.reserved_output_tokens),
+        )
+
+        # 1. Inject active structured facts
+        facts_text_list = []
+        for f in active_facts:
+            f_str = f"[{f.entity_id}.{f.attribute}]: {f.value_json} (status: {f.assertion_status})"
+            facts_text_list.append(f_str)
+
+        if facts_text_list:
+            facts_block = "<active_facts>\n" + "\n".join(facts_text_list) + "\n</active_facts>"
+            facts_tokens = self.token_counter.count_text(facts_block, model=model)
+            if facts_tokens <= remaining_budget:
+                final_messages.append({"role": "system", "content": facts_block})
+                manifest.memory_tokens += facts_tokens
+                manifest.used_tokens += facts_tokens
+                remaining_budget -= facts_tokens
+                manifest.included_event_ids.extend([f.fact_id for f in active_facts])
+            else:
+                for f in active_facts:
+                    manifest.omitted_event_ids.append(f.fact_id)
+                    manifest.omission_reasons[f.fact_id] = "facts_budget_overflow"
+
+        # 2. Inject episode summaries
+        if episodes and remaining_budget > 50:
+            ep_texts = [f"Episode [{ep.topic}]: {ep.summary_text}" for ep in episodes]
+            ep_block = "<historical_episodes>\n" + "\n".join(ep_texts) + "\n</historical_episodes>"
+            ep_tokens = self.token_counter.count_text(ep_block, model=model)
+            if ep_tokens <= remaining_budget:
+                final_messages.append({"role": "system", "content": ep_block})
+                manifest.memory_tokens += ep_tokens
+                manifest.used_tokens += ep_tokens
+                remaining_budget -= ep_tokens
+                manifest.included_event_ids.extend([ep.episode_id for ep in episodes])
+            else:
+                for ep in episodes:
+                    manifest.omitted_event_ids.append(ep.episode_id)
+                    manifest.omission_reasons[ep.episode_id] = "episodes_budget_overflow"
+
+        # 3. Inject original evidence fallback (Depth D3)
+        if fallback_events and remaining_budget > 30:
+            fb_lines = [f"[Exact Evidence evt={e.event_id}]: {e.content}" for e in fallback_events]
+            fb_block = "<original_evidence>\n" + "\n".join(fb_lines) + "\n</original_evidence>"
+            fb_tokens = self.token_counter.count_text(fb_block, model=model)
+            if fb_tokens <= remaining_budget:
+                final_messages.append({"role": "system", "content": fb_block})
+                manifest.memory_tokens += fb_tokens
+                manifest.used_tokens += fb_tokens
+                remaining_budget -= fb_tokens
+                manifest.included_event_ids.extend([e.event_id for e in fallback_events])
+
+        # 4. Inject recent conversation turns
+        if recent_events and remaining_budget > 0:
+            for e in recent_events:
+                msg = {"role": e.role, "content": e.content or ""}
+                msg_tokens = self.token_counter.count_messages([msg], model=model)
+                if msg_tokens <= remaining_budget:
+                    final_messages.append(msg)
+                    manifest.history_tokens += msg_tokens
+                    manifest.used_tokens += msg_tokens
+                    remaining_budget -= msg_tokens
+                    manifest.included_event_ids.append(e.event_id)
+                else:
+                    manifest.omitted_event_ids.append(e.event_id)
+                    manifest.omission_reasons[e.event_id] = "recent_history_budget_overflow"
+
+        return final_messages, manifest

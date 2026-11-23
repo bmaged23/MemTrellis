@@ -1,36 +1,57 @@
-"""High-level public MemoryEngine API implementing Level 1 Core capabilities."""
+"""High-level public MemoryEngine API implementing Level 1 to Level 3 capabilities."""
 
-import uuid
+import re
 from typing import Any, Dict, List, Optional, Tuple
+import uuid
 
+from agent_memory.consolidation.facts import FactReconciler, FactReconciliationOp
 from agent_memory.core.budget import ContextManifest, TokenBudgetConfig
-from agent_memory.core.models import Event, MemoryScope
-from agent_memory.core.protocols import Clock, TokenCounter
+from agent_memory.core.models import Episode, Event, Fact
+from agent_memory.core.protocols import Clock, EmbeddingProvider, TokenCounter
+from agent_memory.indexing.summary_index import DualEpisodeIndex
+from agent_memory.retrieval.context_builder import UnifiedSTMContextBuilder
+from agent_memory.storage.fact_store import SQLiteFactStore
 from agent_memory.storage.sqlite_store import SQLiteEventStore
 from agent_memory.stm.context import STMContextBuilder
-from agent_memory.testing.fakes import FakeClock, FakeTokenCounter
+from agent_memory.stm.fact_extractor import FactCandidate, StructuredFactExtractor
+from agent_memory.stm.fact_router import FactIndexingAction, FactIndexingRouter
+from agent_memory.stm.retrieval_router import STMRetrievalBranch, STMRetrievalRouter
+from agent_memory.testing.fakes import FakeClock, FakeEmbeddingProvider, FakeLLMProvider, FakeTokenCounter
 
 
 class MemoryEngine:
-    """Primary entry point for agent memory lifecycle and context management."""
+    """Primary orchestrator for agent memory lifecycle, retrieval routing, and context building."""
 
     def __init__(
         self,
         db_path: str = ":memory:",
-        level: int = 1,
+        level: int = 3,
         budget_config: Optional[TokenBudgetConfig] = None,
         clock: Optional[Clock] = None,
         token_counter: Optional[TokenCounter] = None,
+        embedding_provider: Optional[EmbeddingProvider] = None,
     ) -> None:
         self.level = level
         self.clock = clock or FakeClock()
         self.token_counter = token_counter or FakeTokenCounter()
         self.budget_config = budget_config or TokenBudgetConfig()
-        self.store = SQLiteEventStore(db_path=db_path)
-        self.context_builder = STMContextBuilder(
+        self.embedding_provider = embedding_provider or FakeEmbeddingProvider()
+
+        # Storage components
+        self.event_store = SQLiteEventStore(db_path=db_path)
+        self.fact_store = SQLiteFactStore(db_path=db_path)
+        self.dual_index = DualEpisodeIndex(embedding_provider=self.embedding_provider)
+
+        # Routers & processors
+        self.fact_router = FactIndexingRouter()
+        self.fact_reconciler = FactReconciler()
+        self.fact_extractor = StructuredFactExtractor(llm_provider=FakeLLMProvider())
+        self.retrieval_router = STMRetrievalRouter()
+        self.unified_context_builder = UnifiedSTMContextBuilder(
             token_counter=self.token_counter,
             budget_config=self.budget_config,
         )
+
         self._checkpoints: Dict[Tuple[str, str], int] = {}
 
     def ingest(
@@ -45,10 +66,10 @@ class MemoryEngine:
         idempotency_key: Optional[str] = None,
         metadata: Optional[Dict[str, Any]] = None,
     ) -> Event:
-        """Ingests a conversational turn or tool interaction into the canonical ledger."""
+        """Ingests a conversational turn, indexes raw event, and triggers fact evaluation."""
         now_str = self.clock.now_utc().isoformat()
         uid = uuid.uuid4().hex[:10]
-        event_id = f"evt_{conversation_id}_{uid}" if not idempotency_key else f"evt_{conversation_id}_{idempotency_key}"
+        event_id = f"evt_{conversation_id}_{idempotency_key or uid}"
         temp_event = Event(
             event_id=event_id,
             tenant_id=tenant_id,
@@ -63,38 +84,101 @@ class MemoryEngine:
             created_at=now_str,
             metadata=metadata or {},
         )
-        return self.store.append_event(temp_event)
+        committed_event = self.event_store.append_event(temp_event)
+        self.dual_index.index_raw_event(committed_event)
+        return committed_event
 
-    def build_context(
+    def commit_fact_candidate(
+        self,
+        tenant_id: str,
+        user_id: str,
+        candidate: FactCandidate,
+        project_id: Optional[str] = None,
+        conversation_id: Optional[str] = None,
+    ) -> Fact:
+        """Reconciles and commits a structured fact candidate."""
+        active = self.fact_store.get_active_facts(tenant_id, project_id=project_id)
+        now_str = self.clock.now_utc().isoformat()
+        res = self.fact_reconciler.reconcile_candidate(
+            candidate=candidate,
+            existing_facts=active,
+            tenant_id=tenant_id,
+            user_id=user_id,
+            observed_at=now_str,
+            project_id=project_id,
+            conversation_id=conversation_id,
+        )
+        if res.operation in (FactReconciliationOp.ADD, FactReconciliationOp.SUPERSEDE, FactReconciliationOp.REVIEW):
+            self.fact_store.commit_fact(res.fact)
+        return res.fact
+
+    async def retrieve(
+        self,
+        tenant_id: str,
+        query: str,
+        project_id: Optional[str] = None,
+    ) -> Dict[str, Any]:
+        """Routes query and retrieves relevant facts, summaries, and fallback evidence."""
+        branch, depth, rationale = self.retrieval_router.route_query(query)
+
+        facts: List[Fact] = []
+        episodes: List[Episode] = []
+        fallback_events: List[Event] = []
+
+        if branch in (STMRetrievalBranch.FACTS_ONLY, STMRetrievalBranch.BOTH):
+            facts = self.fact_store.get_active_facts(tenant_id, project_id=project_id)
+
+        if branch in (STMRetrievalBranch.SUMMARIES_ONLY, STMRetrievalBranch.BOTH):
+            eps_scored = await self.dual_index.search_episodes(tenant_id, query, k=3)
+            episodes = [ep for ep, _ in eps_scored]
+
+        if depth == "D3":
+            # Extract clean tokens for exact event fallback
+            tokens = [t for t in re.findall(r"\w+", query) if len(t) > 3]
+            seen_ids = set()
+            for t in tokens:
+                evts = self.dual_index.fallback_search_original_events(tenant_id, t)
+                for e in evts:
+                    if e.event_id not in seen_ids:
+                        seen_ids.add(e.event_id)
+                        fallback_events.append(e)
+
+        return {
+            "branch": branch,
+            "depth": depth,
+            "rationale": rationale,
+            "facts": facts,
+            "episodes": episodes,
+            "fallback_events": fallback_events,
+        }
+
+    async def build_context(
         self,
         tenant_id: str,
         conversation_id: str,
+        query: Optional[str] = None,
         system_instruction: Optional[str] = None,
-        tool_definitions: Optional[str] = None,
-        active_state_text: Optional[str] = None,
-        no_history: bool = False,
-        use_checkpoint: bool = False,
+        mandatory_constraints: Optional[List[str]] = None,
+        project_id: Optional[str] = None,
     ) -> Tuple[List[Dict[str, str]], ContextManifest]:
-        """Retrieves and compiles a token-bounded context window for LLM generation."""
-        events = self.store.replay_events(tenant_id=tenant_id, conversation_id=conversation_id)
-        checkpoint_ord = (
-            self._checkpoints.get((tenant_id, conversation_id))
-            if use_checkpoint
-            else None
-        )
-        return self.context_builder.build_context(
-            events=events,
-            system_instruction=system_instruction,
-            tool_definitions=tool_definitions,
-            active_state_text=active_state_text,
-            no_history=no_history,
-            checkpoint_ordinal=checkpoint_ord,
+        """Compiles an audited, token-bounded context for the LLM using routed retrieval."""
+        recent_events = self.event_store.replay_events(tenant_id=tenant_id, conversation_id=conversation_id)
+
+        retrieval = (
+            await self.retrieve(tenant_id, query, project_id=project_id)
+            if query
+            else {"facts": [], "episodes": [], "fallback_events": []}
         )
 
-    def set_checkpoint(self, tenant_id: str, conversation_id: str, ordinal: int) -> None:
-        """Sets an active session checkpoint ordinal."""
-        self._checkpoints[(tenant_id, conversation_id)] = ordinal
+        return self.unified_context_builder.build_prompt_context(
+            recent_events=recent_events,
+            active_facts=retrieval["facts"],
+            episodes=retrieval["episodes"],
+            fallback_events=retrieval["fallback_events"],
+            system_instruction=system_instruction,
+            mandatory_constraints=mandatory_constraints,
+        )
 
     def close(self) -> None:
-        """Closes underlying database connections."""
-        self.store.close()
+        self.event_store.close()
+        self.fact_store.close()
