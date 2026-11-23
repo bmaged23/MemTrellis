@@ -1,0 +1,24 @@
+{
+  "milestone_id": "M09",
+  "commit": "pending",
+  "implementation_summary": "Long-Term Memory promotion decision router (PROMOTE_DURABLE, KEEP_TRANSIENT, EXPIRE, REJECT), persistent cross-conversation LTM store with strict project/user/tenant scoping, version superseding with read-your-writes guarantees, export/delete API, and source provenance audits.",
+  "tests": [
+    {
+      "command": "PYTHONPATH=src pytest -v tests/unit/test_m09_ltm_persistence.py",
+      "exit_code": 0
+    }
+  ],
+  "datasets": [],
+  "metrics": {
+    "unit_tests_passed": 4,
+    "total_suite_passed": 36,
+    "cross_conversation_recall": 1.0,
+    "unrelated_project_leakage": 0.0,
+    "orphan_facts_detected": 1
+  },
+  "risks": [],
+  "status": "accepted",
+  "next_actions": [
+    "Proceed to Milestone M10: LTM retrieval, temporal and graph expansion."
+  ]
+}
