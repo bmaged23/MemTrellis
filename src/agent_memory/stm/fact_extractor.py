@@ -7,26 +7,10 @@ import re
 from typing import Any, Dict, List, Optional
 
 from agent_memory.core.models import Event, Fact
+from agent_memory.core.parsing import parse_json_object
 from agent_memory.core.protocols import GenerationRequest, LLMProvider
 
 logger = logging.getLogger(__name__)
-
-
-def parse_json_object(text: str) -> Dict[str, Any]:
-    """
-    Parses the JSON object in a model reply. Real models often wrap it in a Markdown code fence,
-    prose, or a <think> block, so everything around the first decodable object with 'facts' is ignored.
-    """
-    cleaned = re.sub(r"<think>.*?</think>", "", text or "", flags=re.DOTALL)
-    decoder = json.JSONDecoder()
-    for match in re.finditer(r"\{", cleaned):
-        try:
-            obj, _ = decoder.raw_decode(cleaned, match.start())
-        except json.JSONDecodeError:
-            continue
-        if isinstance(obj, dict) and isinstance(obj.get("facts"), list):
-            return obj
-    raise ValueError("model reply contains no JSON object with a 'facts' list")
 
 
 @dataclass

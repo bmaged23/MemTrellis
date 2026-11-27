@@ -14,10 +14,12 @@ from agent_memory.indexing.summary_index import DualEpisodeIndex
 from agent_memory.retrieval.context_builder import UnifiedSTMContextBuilder
 from agent_memory.storage.fact_store import SQLiteFactStore
 from agent_memory.storage.sqlite_store import SQLiteEventStore
+from agent_memory.stm.auto_episodes import AutoEpisodeIndexer
 from agent_memory.stm.context import STMContextBuilder
 from agent_memory.stm.fact_extractor import FactCandidate, StructuredFactExtractor
 from agent_memory.stm.fact_router import FactIndexingAction, FactIndexingRouter
 from agent_memory.stm.retrieval_router import STMRetrievalBranch, STMRetrievalRouter
+from agent_memory.stm.summarizer import EpisodeSummarizer
 from agent_memory.testing.fakes import FakeClock, FakeEmbeddingProvider, FakeLLMProvider, FakeTokenCounter
 
 
@@ -34,6 +36,8 @@ class MemoryEngine:
         embedding_provider: Optional[EmbeddingProvider] = None,
         llm_provider: Optional[LLMProvider] = None,
         phrases: Optional[RoutingPhrases] = None,
+        auto_episodes: Optional[bool] = None,
+        episode_token_threshold: int = 600,
     ) -> None:
         self.level = level
         self.clock = clock or FakeClock()
@@ -56,7 +60,17 @@ class MemoryEngine:
             budget_config=self.budget_config,
         )
 
-        self._checkpoints: Dict[Tuple[str, str], int] = {}
+        # Episodes (L2+) are created automatically; with no llm_provider the summary is the source text.
+        self.auto_episodes: Optional[AutoEpisodeIndexer] = None
+        if level >= 2 if auto_episodes is None else auto_episodes:
+            self.auto_episodes = AutoEpisodeIndexer(
+                event_store=self.event_store,
+                dual_index=self.dual_index,
+                token_counter=self.token_counter,
+                clock=self.clock,
+                summarizer=EpisodeSummarizer(llm_provider) if llm_provider else None,
+                token_threshold=episode_token_threshold,
+            )
 
     def ingest(
         self,
@@ -73,7 +87,7 @@ class MemoryEngine:
         """Ingests a conversational turn, indexes raw event, and triggers fact evaluation."""
         now_str = self.clock.now_utc().isoformat()
         uid = uuid.uuid4().hex[:10]
-        event_id = f"evt_{conversation_id}_{idempotency_key or uid}"
+        event_id = f"evt_{tenant_id}_{conversation_id}_{idempotency_key or uid}"
         temp_event = Event(
             event_id=event_id,
             tenant_id=tenant_id,
@@ -90,7 +104,17 @@ class MemoryEngine:
         )
         committed_event = self.event_store.append_event(temp_event)
         self.dual_index.index_raw_event(committed_event)
+        if self.auto_episodes:
+            self.auto_episodes.note(tenant_id, conversation_id)
         return committed_event
+
+    async def close_episodes(
+        self, tenant_id: str, conversation_id: Optional[str] = None, topic: Optional[str] = None
+    ) -> List[Episode]:
+        """Summarizes and indexes everything still pending, e.g. at the end of a session."""
+        if not self.auto_episodes:
+            return []
+        return await self.auto_episodes.flush(tenant_id, conversation_id, force=True, topic=topic)
 
     def commit_fact_candidate(
         self,
@@ -143,6 +167,8 @@ class MemoryEngine:
     ) -> Dict[str, Any]:
         """Routes query and retrieves relevant facts, summaries, and fallback evidence."""
         branch, depth, rationale = self.retrieval_router.route_query(query)
+        if self.auto_episodes and branch in (STMRetrievalBranch.SUMMARIES_ONLY, STMRetrievalBranch.BOTH):
+            await self.auto_episodes.flush(tenant_id)  # index any full episodes before searching
 
         facts: List[Fact] = []
         episodes: List[Episode] = []

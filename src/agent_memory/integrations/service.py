@@ -56,5 +56,6 @@ class ChatMessageHistory:
         return [{"role": e.role, "content": e.content or ""} for e in events]
 
     def clear(self) -> None:
+        propagator = DeletionPropagator(event_store=self.engine.event_store, dual_index=self.engine.dual_index)
         for e in self.engine.event_store.replay_events(self.tenant_id, self.conversation_id, limit=10_000):
-            self.engine.event_store.tombstone_event(self.tenant_id, e.event_id)
+            propagator.delete(e.event_id, self.tenant_id)

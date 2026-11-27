@@ -1,11 +1,14 @@
 """Episode summarization and source evidence anchoring."""
 
 from dataclasses import dataclass, field
-import json
+import logging
 from typing import Any, Dict, List, Optional
 
 from agent_memory.core.models import Episode, Event
+from agent_memory.core.parsing import parse_json_object
 from agent_memory.core.protocols import GenerationRequest, LLMProvider
+
+logger = logging.getLogger(__name__)
 
 
 @dataclass
@@ -17,6 +20,11 @@ class StructuredSummary:
     unresolved_work: List[str]
     anchored_event_ids: List[str]
     summary_text: str
+
+
+def extractive_summary(events: List[Event]) -> str:
+    """Model-free summary: the source turns themselves, so nothing becomes unsearchable."""
+    return "\n".join(f"{e.role}: {e.content or ''}" for e in events)
 
 
 class EpisodeSummarizer:
@@ -66,7 +74,7 @@ class EpisodeSummarizer:
 
         try:
             res = await self.llm_provider.generate(request)
-            parsed = json.loads(res.content)
+            parsed = parse_json_object(res.content, required_key="summary_text")
             return StructuredSummary(
                 topic=topic,
                 decisions=parsed.get("decisions", []),
@@ -75,8 +83,8 @@ class EpisodeSummarizer:
                 anchored_event_ids=event_ids,
                 summary_text=parsed.get("summary_text", f"Discussion regarding {topic}."),
             )
-        except Exception:
-            # Deterministic offline fallback if model output is not strict JSON
+        except Exception as exc:
+            logger.warning("LLM summary failed (%s: %s); keeping the source text", type(exc).__name__, exc)
             decisions = [e.content for e in events if e.role == "assistant" and e.content]
             return StructuredSummary(
                 topic=topic,
@@ -84,5 +92,5 @@ class EpisodeSummarizer:
                 rationale=["Extracted from source conversation turns."],
                 unresolved_work=[],
                 anchored_event_ids=event_ids,
-                summary_text=f"Summary of {topic}: {len(events)} turns processed.",
+                summary_text=extractive_summary(events),
             )

@@ -40,14 +40,26 @@ class DualEpisodeIndex:
         """Indexes an immutable canonical event for exact keyword / token fallback."""
         self._original_events[event.event_id] = event
 
-    def remove(self, memory_id: str) -> bool:
-        """Removes an episode or raw event from every projection (deletion propagation)."""
-        removed = False
-        if self._episodes.pop(memory_id, None) is not None:
-            removed = True
-        if self._summary_vectors.pop(memory_id, None) is not None:
-            removed = True
-        if self._original_events.pop(memory_id, None) is not None:
+    def remove(self, memory_id: str, tenant_id: Optional[str] = None) -> bool:
+        """
+        Removes an episode or raw event from every projection (deletion propagation), including any
+        episode whose evidence cites a removed event, since its summary may quote it. With
+        `tenant_id`, only that tenant's records are touched.
+        """
+        def owned(record: Any) -> bool:
+            return tenant_id is None or record.tenant_id == tenant_id
+
+        doomed = [
+            ep_id for ep_id, ep in self._episodes.items()
+            if owned(ep) and (ep_id == memory_id or any(c.get("event_id") == memory_id for c in ep.claim_evidence))
+        ]
+        for ep_id in doomed:
+            del self._episodes[ep_id]
+            self._summary_vectors.pop(ep_id, None)
+        removed = bool(doomed)
+        event = self._original_events.get(memory_id)
+        if event is not None and owned(event):
+            del self._original_events[memory_id]
             removed = True
         return removed
 

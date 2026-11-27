@@ -15,10 +15,15 @@ All notable changes. Format: Keep a Changelog; versions follow SemVer once 1.0 s
 - M17 (optional, stdlib-only): OpenAI-compatible providers with enforced budget triplet, framework-neutral service and chat-history adapters in `agent_memory.integrations`.
 
 ### Changed
+- Level 2+ engines create, summarize and index episodes automatically (`close_episodes`, `auto_episodes=False` to disable).
+- Record IDs are unique per tenant; engine event IDs include the tenant.
 - Embeddings are optional: `MemoryEngine` no longer defaults to a fake embedder (`None` = lexical search); a failing
   embedder degrades to lexical search. `MemoryEngine(llm_provider=...)` accepts any `LLMProvider`.
 
 ### Fixed
+- Two tenants storing the same fact, episode or idempotency key no longer collide.
+- A delete request from one tenant could remove another tenant's entry from the search index.
+- Deleting an event now also removes episode summaries that cite it.
 - Deletion propagation was only exercised against test stubs; the real stores now implement the methods it calls.
 - `verify_integrity` silently stopped after 10,000 events; it now checks the whole conversation and ordinal contiguity.
 - `get_fact_as_of` could return tombstoned facts.

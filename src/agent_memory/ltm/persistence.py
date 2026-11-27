@@ -23,7 +23,7 @@ class LTMStore:
             self._conn.execute(
                 """
                 CREATE TABLE IF NOT EXISTS ltm_facts (
-                    fact_id TEXT PRIMARY KEY,
+                    fact_id TEXT NOT NULL,
                     tenant_id TEXT NOT NULL,
                     user_id TEXT NOT NULL,
                     project_id TEXT,
@@ -41,6 +41,7 @@ class LTMStore:
                     valid_from TEXT,
                     valid_to TEXT,
                     is_deleted INTEGER DEFAULT 0,
+                    PRIMARY KEY (tenant_id, fact_id),
                     UNIQUE(tenant_id, project_id, entity_id, attribute, revision)
                 );
                 """
@@ -48,7 +49,7 @@ class LTMStore:
             self._conn.execute(
                 """
                 CREATE TABLE IF NOT EXISTS ltm_episodes (
-                    episode_id TEXT PRIMARY KEY,
+                    episode_id TEXT NOT NULL,
                     tenant_id TEXT NOT NULL,
                     user_id TEXT NOT NULL,
                     project_id TEXT,
@@ -58,7 +59,8 @@ class LTMStore:
                     source_spans_json TEXT NOT NULL,
                     claim_evidence_json TEXT NOT NULL,
                     created_at TEXT NOT NULL,
-                    is_deleted INTEGER DEFAULT 0
+                    is_deleted INTEGER DEFAULT 0,
+                    PRIMARY KEY (tenant_id, episode_id)
                 );
                 """
             )

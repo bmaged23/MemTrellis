@@ -7,6 +7,14 @@ All snippets run offline with the bundled fakes (`agent_memory.testing.fakes`).
 Re-sending the same `idempotency_key` returns the original event (safe retries). `event_store.verify_integrity(...)`
 detects any out-of-band edit.
 
+### Episodes (automatic at level 2+)
+New turns are grouped into episodes of about `episode_token_threshold` tokens (default 600), summarized and indexed
+the next time a search needs summaries. Call `await engine.close_episodes(tenant)` at the end of a session to index
+the partial tail. With `llm_provider` set, the LLM writes the summaries (**this spends tokens**); without it the
+summary is the source text. Disable with `auto_episodes=False`. Episode state is in memory.
+Delete through `DeletionPropagator` so that summaries quoting a deleted event are removed too; events remaining in a
+removed episode are not re-summarized automatically.
+
 ## 2. Facts (L3)
 Build `FactCandidate`s (your extractor, or `StructuredFactExtractor`) and call `engine.commit_fact_candidate`.
 - `confirmed` + no existing claim -> `ADD` (active). Any other status stays a `candidate`.

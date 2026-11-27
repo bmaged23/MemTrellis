@@ -21,7 +21,7 @@ class SQLiteEventStore:
             self._conn.execute(
                 """
                 CREATE TABLE IF NOT EXISTS events (
-                    event_id TEXT PRIMARY KEY,
+                    event_id TEXT NOT NULL,
                     tenant_id TEXT NOT NULL,
                     user_id TEXT NOT NULL,
                     conversation_id TEXT NOT NULL,
@@ -40,6 +40,7 @@ class SQLiteEventStore:
                     metadata_json TEXT NOT NULL,
                     created_at TEXT NOT NULL,
                     is_tombstoned INTEGER DEFAULT 0,
+                    PRIMARY KEY (tenant_id, event_id),
                     UNIQUE(tenant_id, conversation_id, ordinal),
                     UNIQUE(tenant_id, idempotency_key)
                 );

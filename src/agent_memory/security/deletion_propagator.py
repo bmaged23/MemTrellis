@@ -3,6 +3,8 @@
 from dataclasses import dataclass, field
 from typing import Any, Dict, List, Optional, Protocol
 
+from agent_memory.indexing.summary_index import DualEpisodeIndex
+
 
 @dataclass
 class DeletionReceipt:
@@ -115,7 +117,10 @@ class DeletionPropagator:
         if self._dual_index is not None:
             try:
                 for cid in cascaded:
-                    self._dual_index.remove(cid)
+                    if isinstance(self._dual_index, DualEpisodeIndex):
+                        self._dual_index.remove(cid, tenant_id=tenant_id)
+                    else:
+                        self._dual_index.remove(cid)
                 receipt.layers_affected.append("dual_index")
             except Exception as e:
                 receipt.errors.append(f"dual_index: {e}")
