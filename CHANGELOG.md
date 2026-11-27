@@ -26,6 +26,8 @@ All notable changes. Format: Keep a Changelog; versions follow SemVer once 1.0 s
   embedder degrades to lexical search. `MemoryEngine(llm_provider=...)` accepts any `LLMProvider`.
 
 ### Fixed
+- The engine stamped every message with a fixed test date; it now uses the real UTC clock (`ingest(created_at=...)` for
+  imported history). Retrieved original messages show their date and speaker.
 - `build_context` used the oldest 100 messages of a long conversation, and dropped the newest ones when over budget.
   It now keeps the newest contiguous turns. `ChatMessageHistory.clear` removes histories of any length.
 - Two tenants storing the same fact, episode or idempotency key no longer collide.

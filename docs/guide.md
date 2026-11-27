@@ -4,6 +4,7 @@ All snippets run offline with the bundled fakes (`agent_memory.testing.fakes`).
 
 ## 1. Write path
 `MemoryEngine.ingest(tenant, user, conversation, role, content, idempotency_key=...)` appends to the hash-chained ledger.
+Messages are stamped with the current UTC time; pass `created_at` (ISO 8601) when importing history.
 Re-sending the same `idempotency_key` returns the original event (safe retries). `event_store.verify_integrity(...)`
 detects any out-of-band edit.
 
@@ -117,6 +118,22 @@ single-session-user questions and hurt preference and multi-session ones. Enable
 
 Embedding minus BM25, paired bootstrap 95% interval: +0.026 to +0.094 (any @1), +0.070 to +0.136 (all @5).
 BM25 was still ahead on single-session-user questions (0.938 vs 0.828 any @1).
+
+#### Answer accuracy: 50-question sample (original-message retrieval only)
+Live run with `scripts/eval_answers.py`: top 3 sessions, 5 original messages (with dates and speaker),
+`qwen3.8-27b` answers, `gpt-oss-120b` judges. **Own protocol, not an official score**; the answer instructions were
+revised after inspecting failures from this same sample, so treat it as slightly optimistic.
+
+| Questions | Correct |
+|---|---|
+| All 50 | 80% (95% interval 67-89%) |
+| 42 answerable | 79% |
+| 8 unanswerable | 88% |
+| Answerable, all evidence messages retrieved (32) | 91% |
+| Answerable, some evidence missing (10) | 40% |
+
+Weakest: temporal reasoning and preferences (4 of 7 each). The summary-based alternative has not been measured.
+Results: `reports/benchmarks/longmemeval-s-answers-sample.json`.
 
 **Set the abstention threshold for your model.** `AdaptiveRetriever`'s default `abstention_threshold=0.25` is too low
 for this one: 5 of 6 unanswerable queries scored above it (6 of 6 without the instruction). On this set the classes

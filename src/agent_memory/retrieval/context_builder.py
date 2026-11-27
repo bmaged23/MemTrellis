@@ -8,6 +8,11 @@ from agent_memory.core.protocols import TokenCounter
 from agent_memory.stm.context import group_atomic_blocks
 
 
+def format_evidence(event: Event) -> str:
+    """One original message as shown to the model: when it was said and by whom, then the exact text."""
+    return f"[Exact Evidence evt={event.event_id} date={event.created_at} role={event.role}]: {event.content}"
+
+
 class UnifiedSTMContextBuilder:
     """Combines exact turns, active state, facts, summaries, and fallback evidence into bounded prompts."""
 
@@ -111,7 +116,7 @@ class UnifiedSTMContextBuilder:
         if fallback_events and remaining_budget > 30:
             fb_lines, fitted = [], []
             for e in fallback_events:
-                line = f"[Exact Evidence evt={e.event_id}]: {e.content}"
+                line = format_evidence(e)
                 block = "<original_evidence>\n" + "\n".join(fb_lines + [line]) + "\n</original_evidence>"
                 if self.token_counter.count_text(block, model=model) <= remaining_budget:
                     fb_lines.append(line)

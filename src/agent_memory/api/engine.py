@@ -7,6 +7,7 @@ import uuid
 
 from agent_memory.consolidation.facts import FactReconciler, FactReconciliationOp
 from agent_memory.core.budget import ContextManifest, TokenBudgetConfig
+from agent_memory.core.clock import SystemClock
 from agent_memory.core.models import Episode, Event, Fact
 from agent_memory.core.phrases import RoutingPhrases
 from agent_memory.core.protocols import Clock, EmbeddingProvider, LLMProvider, TokenCounter
@@ -22,7 +23,7 @@ from agent_memory.stm.fact_extractor import FactCandidate, StructuredFactExtract
 from agent_memory.stm.fact_router import FactIndexingAction, FactIndexingRouter
 from agent_memory.stm.retrieval_router import STMRetrievalBranch, STMRetrievalRouter
 from agent_memory.stm.summarizer import EpisodeSummarizer
-from agent_memory.testing.fakes import FakeClock, FakeEmbeddingProvider, FakeLLMProvider, FakeTokenCounter
+from agent_memory.testing.fakes import FakeLLMProvider, FakeTokenCounter
 
 
 class MemoryEngine:
@@ -45,7 +46,7 @@ class MemoryEngine:
         exact_k: int = 5,
     ) -> None:
         self.level = level
-        self.clock = clock or FakeClock()
+        self.clock = clock or SystemClock()
         self.token_counter = token_counter or FakeTokenCounter()
         self.budget_config = budget_config or TokenBudgetConfig()
         self.embedding_provider = embedding_provider  # optional: None -> lexical-only search
@@ -92,9 +93,10 @@ class MemoryEngine:
         task_id: Optional[str] = None,
         idempotency_key: Optional[str] = None,
         metadata: Optional[Dict[str, Any]] = None,
+        created_at: Optional[str] = None,
     ) -> Event:
         """Ingests a conversational turn, indexes raw event, and triggers fact evaluation."""
-        now_str = self.clock.now_utc().isoformat()
+        now_str = created_at or self.clock.now_utc().isoformat()  # pass created_at when importing history
         uid = uuid.uuid4().hex[:10]
         event_id = f"evt_{tenant_id}_{conversation_id}_{idempotency_key or uid}"
         temp_event = Event(

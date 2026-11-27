@@ -49,3 +49,22 @@ def test_clear_removes_histories_longer_than_one_page():
     _fill(eng, 1_200)
     history.clear()
     assert history.messages == []
+
+
+def test_messages_get_real_or_supplied_timestamps():
+    from datetime import datetime, timezone
+
+    eng = _engine()
+    now = eng.ingest("t", "u", "c", "user", "now")
+    age = datetime.now(timezone.utc) - datetime.fromisoformat(now.created_at)
+    assert 0 <= age.total_seconds() < 60
+    old = eng.ingest("t", "u", "c", "user", "imported", created_at="2020-01-02T03:04:05+00:00")
+    assert old.created_at == "2020-01-02T03:04:05+00:00"
+
+
+def test_exact_evidence_shows_date_and_speaker():
+    eng = _engine()
+    eng.ingest("t", "u", "c", "user", "the audit starts on Monday", created_at="2025-03-04T10:00:00+00:00")
+    msgs, _ = asyncio.run(eng.build_context("t", "other", query="what exactly did i say about the audit"))
+    evidence = "\n".join(m["content"] for m in msgs)
+    assert "date=2025-03-04T10:00:00+00:00 role=user" in evidence and "audit starts on Monday" in evidence
