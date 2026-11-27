@@ -1,0 +1,26 @@
+{
+  "milestone": "M14",
+  "title": "Benchmark Adapters (MemoryCaseBench, LongMemEval stub, MemoryAgentBench stub)",
+  "status": "ACCEPTED",
+  "commit_sha": "171a040",
+  "timestamp": "2026-11-23T17:19:40+02:00",
+  "tests_total": 54,
+  "tests_new": 4,
+  "tests_passed": 54,
+  "tests_failed": 0,
+  "components": [
+    {
+      "file": "src/agent_memory/evaluation/benchmark_harness.py",
+      "classes": ["BenchmarkAdapter", "BenchmarkCase", "BenchmarkResult", "BenchmarkReport", "MemoryCaseBenchAdapter", "LongMemEvalAdapter", "MemoryAgentBenchAdapter"],
+      "functions": ["_f1", "_recall_at_k", "_hallucination_rate"],
+      "description": "BenchmarkAdapter Protocol; F1/Recall@K/hallucination scoring utilities; MemoryCaseBenchAdapter runs built-in fixtures offline with keyword pipeline; stub adapters for LongMemEval and MemoryAgentBench (CI-safe, no network)"
+    }
+  ],
+  "test_cases": [
+    "test_scoring_utilities — F1, Recall@K, hallucination rate edge cases",
+    "test_memory_case_bench_adapter — load/run/score/aggregate on built-in fixtures",
+    "test_adapter_protocol_compliance — all adapters satisfy runtime_checkable BenchmarkAdapter",
+    "test_custom_fixtures_and_thresholds — custom fixture injection, metric ranges, latency < 1s"
+  ],
+  "fix_applied": "CaseFixture dataclasses from case_bench.py handled via hasattr branch instead of dict.get()"
+}

@@ -1,0 +1,39 @@
+{
+  "milestone": "M13",
+  "title": "Tenant Security, Multi-Agent Scopes, Prompt-Injection Defense & Deletion Propagation",
+  "status": "ACCEPTED",
+  "commit_sha": "960125a",
+  "timestamp": "2026-11-23T17:17:27+02:00",
+  "tests_total": 50,
+  "tests_new": 4,
+  "tests_passed": 50,
+  "tests_failed": 0,
+  "components": [
+    {
+      "file": "src/agent_memory/security/acl.py",
+      "classes": ["ScopeEnforcer", "MemoryQuery", "SecurityError"],
+      "description": "Mandatory tenant_id predicate injection; agent_private/shared_project/global_read scopes; cross-tenant rejection; post-retrieval canary check"
+    },
+    {
+      "file": "src/agent_memory/security/pii_redactor.py",
+      "classes": ["PIIRedactor", "RedactionResult"],
+      "description": "Pattern-based redaction of EMAIL, PHONE_US, SSN, CREDIT_CARD, IP_ADDRESS; recursive dict redaction"
+    },
+    {
+      "file": "src/agent_memory/security/injection_guard.py",
+      "classes": ["PromptInjectionGuard", "GuardedMemory"],
+      "description": "Wraps all retrieved memories in <untrusted_memory> XML blocks; blocks ROLE_ESCALATION and PERSONA_OVERRIDE patterns; flags TEMPLATE_INJECTION and CODE_INJECTION"
+    },
+    {
+      "file": "src/agent_memory/security/deletion_propagator.py",
+      "classes": ["DeletionPropagator", "DeletionReceipt", "CanaryResult"],
+      "description": "Cascades tombstones across event_store, fact_store, ltm_store, outbox, dual_index; emits DeletionReceipt with affected layers and cascaded IDs; canary_query verifies no residue remains"
+    }
+  ],
+  "test_cases": [
+    "test_cross_tenant_isolation — ScopeEnforcer blocks cross-tenant, enforces scope rules",
+    "test_prompt_injection_defense — blocks role escalation, flags template injection, builds context block",
+    "test_pii_redaction — email/phone/SSN/CC redaction, dict recursion, clean passthrough",
+    "test_deletion_propagation_and_canary — cascades 3 layers, canary confirms no residue, partial propagator"
+  ]
+}

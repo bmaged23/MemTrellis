@@ -1,0 +1,29 @@
+{
+  "milestone": "M12",
+  "title": "Index Synchronisation & Embedding Migrations",
+  "status": "ACCEPTED",
+  "commit_sha": "257ee4b",
+  "timestamp": "2026-11-23T17:15:08+02:00",
+  "tests_total": 46,
+  "tests_new": 3,
+  "tests_passed": 46,
+  "tests_failed": 0,
+  "components": [
+    {
+      "file": "src/agent_memory/indexing/outbox.py",
+      "class": "TransactionalOutbox",
+      "description": "SQLite-backed job table with enqueue, claim_pending (atomic state transition to 'processing'), mark_completed, mark_failed with dead-letter promotion at max_attempts"
+    },
+    {
+      "file": "src/agent_memory/indexing/outbox_worker.py",
+      "classes": ["OutboxWorker", "EmbeddingMigrationEngine"],
+      "description": "OutboxWorker generates embeddings and applies stale-write protection via target_version guard. EmbeddingMigrationEngine performs dual-index backfill and verify_and_cutover with parity threshold."
+    }
+  ],
+  "test_cases": [
+    "test_outbox_lifecycle_and_dead_letter — enqueue, claim (state→processing), complete, fail twice → dead_letter",
+    "test_outbox_worker_and_stale_protection — worker skips stale jobs, processes current-version jobs",
+    "test_embedding_migration_and_cutover — backfill both indices, parity check, cutover succeeds at threshold"
+  ],
+  "fix_applied": "claim_pending() now mutates returned OutboxJob.state to 'processing' after DB update"
+}
