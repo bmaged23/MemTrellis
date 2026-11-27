@@ -2,7 +2,7 @@
 
 import asyncio
 import logging
-from typing import Dict, List, Optional, Set, Tuple
+from typing import Awaitable, Callable, Dict, List, Optional, Set, Tuple
 
 from agent_memory.core.models import Episode, Event
 from agent_memory.core.protocols import Clock, TokenCounter
@@ -42,6 +42,8 @@ class AutoEpisodeIndexer:
         self.token_threshold = token_threshold
         self._next_ordinal: Dict[Tuple[str, str], int] = {}
         self._dirty: Set[Tuple[str, str]] = set()
+        self._noted: Set[str] = set()  # tenants with new turns, even too few to form an episode
+        self.after_flush: Optional[Callable[[str], Awaitable[object]]] = None  # extra background work per tenant
         self._lock: Optional[Tuple[asyncio.AbstractEventLoop, asyncio.Lock]] = None
         self._task: Optional[asyncio.Task] = None
         self._wake: Optional[asyncio.Event] = None
@@ -50,6 +52,7 @@ class AutoEpisodeIndexer:
     def note(self, tenant_id: str, conversation_id: str) -> None:
         """Marks a conversation as having events that may need indexing."""
         self._dirty.add((tenant_id, conversation_id))
+        self._noted.add(tenant_id)
         if self.running:
             self._idle.clear()
             self._wake.set()
@@ -72,8 +75,12 @@ class AutoEpisodeIndexer:
         while True:
             await self._wake.wait()
             self._wake.clear()
-            for tenant_id in sorted({t for t, _ in self._dirty}):
+            tenants = sorted({t for t, _ in self._dirty} | self._noted)
+            self._noted.clear()
+            for tenant_id in tenants:
                 try:
+                    if self.after_flush is not None:
+                        await self.after_flush(tenant_id)
                     await self.flush(tenant_id)
                 except Exception:  # keep the worker alive; the conversation stays pending and is retried
                     logger.exception("background episode indexing failed")

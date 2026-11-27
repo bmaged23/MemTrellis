@@ -40,7 +40,7 @@ _COMPILED_PATTERNS = [(re.compile(pat), label) for pat, label in _INJECTION_PATT
 # tags that delimit trusted and untrusted parts of a prompt; memory text must not be able to write them
 _DELIMITERS = re.compile(
     r"<(?=\s*/?\s*(?:untrusted_memory|retrieved_memories|original_evidence|historical_episodes|active_facts|"
-    r"mandatory_constraints|system|assistant|user)\b)",
+    r"mandatory_constraints|conversation|system|assistant|user)\b)",
     re.IGNORECASE,
 )
 

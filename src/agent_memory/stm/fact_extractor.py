@@ -4,11 +4,14 @@ from dataclasses import dataclass, field
 import json
 import logging
 import re
-from typing import Any, Dict, List, Optional
+import unicodedata
+from typing import Any, Dict, List, Optional, Tuple
 
 from agent_memory.core.models import Event, Fact
 from agent_memory.core.parsing import parse_json_object
 from agent_memory.core.protocols import GenerationRequest, LLMProvider
+from agent_memory.core.transcript import UNTRUSTED_NOTICE, format_transcript
+from agent_memory.security.injection_guard import neutralize_delimiters
 
 logger = logging.getLogger(__name__)
 
@@ -38,13 +41,22 @@ class StructuredFactExtractor:
         tenant_id: str,
         user_id: str,
         events: List[Event],
+        known_keys: Optional[List[Tuple[str, str]]] = None,
+        fallback: bool = True,
     ) -> List[FactCandidate]:
         """Extracts and normalizes structured fact candidates from events."""
         if not events:
             return []
 
         event_ids = [e.event_id for e in events]
-        text_payload = "\n".join([f"[{e.role.upper()}]: {e.content or ''}" for e in events])
+        text_payload = format_transcript(events, numbered=True)
+        known = ""
+        if known_keys:
+            listed = "; ".join(f"{entity} / {attribute}" for entity, attribute in known_keys[:50])
+            known = (f"Existing fact keys (entity / attribute): {neutralize_delimiters(listed)}\n"
+                     "Reuse a key, copied exactly, ONLY when the statement gives a new value for the SAME real-world "
+                     "thing and the SAME property. A different thing (another place, system, person or component), "
+                     "even a similar one, must get its own new entity name. When unsure, use a new key.\n")
 
         prompt = (
             "Extract all atomic technical facts, requirements, user preferences, and decisions from the text.\n"
@@ -52,9 +64,13 @@ class StructuredFactExtractor:
             "- 'entity': string\n"
             "- 'attribute': string\n"
             "- 'value': string, number, or boolean\n"
+            "For roles, duties and ownership, the entity is the role or thing and the value is who holds it "
+            "(entity 'release manager', attribute 'holder', value 'Dana'), so a later change replaces the holder.\n"
             "- 'claim_type': 'explicit_decision', 'preference', 'constraint', or 'state'\n"
-            "- 'is_confirmed': boolean (true if stated by user as fact, false if tentative or question)\n\n"
-            f"Input Text:\n{text_payload}"
+            "- 'is_confirmed': boolean (true if stated by user as fact, false if tentative or question)\n"
+            "- 'source': the number of the turn that states it\n"
+            "Write values in the language of the text. Return an empty list if there are no facts.\n"
+            f"{known}{UNTRUSTED_NOTICE}\n\n{text_payload}"
         )
 
         request = GenerationRequest(
@@ -100,19 +116,30 @@ class StructuredFactExtractor:
                         value_json=item.get("value"),
                         claim_type=item.get("claim_type", "explicit_decision"),
                         assertion_status="confirmed" if is_conf else "tentative",
-                        source_event_ids=event_ids,
+                        source_event_ids=self._sources(item.get("source"), event_ids),
                         confidence=1.0 if is_conf else 0.6,
                     )
                 )
             return candidates
         except Exception as exc:
+            if not fallback:
+                raise
             # Deterministic rule-based fallback if parsing or provider fails - never silently
             logger.warning("LLM fact extraction failed (%s: %s); using rule-based fallback", type(exc).__name__, exc)
             return self._extract_rule_fallback(events)
 
+    @staticmethod
+    def _sources(cited: Any, event_ids: List[str]) -> List[str]:
+        """The cited turn when the model names a valid one; otherwise the whole batch."""
+        if isinstance(cited, int) and not isinstance(cited, bool) and 1 <= cited <= len(event_ids):
+            return [event_ids[cited - 1]]
+        return list(event_ids)
+
     def normalize_key(self, raw_key: str) -> str:
         """Normalizes entity and attribute names into lowercase snake_case."""
-        clean = re.sub(r"[^\w\s-]", "", raw_key).strip().lower()
+        # keep combining marks: many scripts need them to spell a word
+        clean = "".join(c for c in raw_key if c.isalnum() or c in " _-" or unicodedata.category(c)[0] == "M")
+        clean = clean.strip().casefold()
         return re.sub(r"[-\s]+", "_", clean)
 
     def _extract_rule_fallback(self, events: List[Event]) -> List[FactCandidate]:

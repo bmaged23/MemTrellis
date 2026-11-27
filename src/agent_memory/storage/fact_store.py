@@ -19,6 +19,11 @@ class SQLiteFactStore:
     def _init_db(self) -> None:
         with self._conn:
             self._conn.execute(
+                "CREATE TABLE IF NOT EXISTS extraction_progress (tenant_id TEXT NOT NULL, "
+                "conversation_id TEXT NOT NULL, next_ordinal INTEGER NOT NULL, "
+                "PRIMARY KEY (tenant_id, conversation_id))"
+            )
+            self._conn.execute(
                 """
                 CREATE TABLE IF NOT EXISTS facts (
                     fact_id TEXT NOT NULL,
@@ -52,6 +57,19 @@ class SQLiteFactStore:
                 ON facts(tenant_id, entity_id, attribute, lifecycle);
                 """
             )
+
+    def get_extraction_cursor(self, tenant_id: str, conversation_id: str) -> int:
+        """First ledger ordinal of the conversation not yet processed by fact extraction."""
+        row = self._conn.execute(
+            "SELECT next_ordinal FROM extraction_progress WHERE tenant_id = ? AND conversation_id = ?",
+            (tenant_id, conversation_id),
+        ).fetchone()
+        return row[0] if row else 0
+
+    def set_extraction_cursor(self, tenant_id: str, conversation_id: str, next_ordinal: int) -> None:
+        with self._conn:
+            self._conn.execute("INSERT OR REPLACE INTO extraction_progress VALUES (?, ?, ?)",
+                               (tenant_id, conversation_id, next_ordinal))
 
     def commit_fact(self, fact: Fact) -> None:
         """Persists a fact revision. If superseding, updates the superseded fact lifecycle."""

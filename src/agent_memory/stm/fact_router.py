@@ -5,6 +5,7 @@ from typing import List, Optional, Tuple
 
 from agent_memory.core.models import Event
 from agent_memory.core.phrases import RoutingPhrases, starts_with_phrase
+from agent_memory.core.text import tokenize
 
 
 class FactIndexingAction(str, Enum):
@@ -57,7 +58,7 @@ class FactIndexingRouter:
             )
 
         # 5. Default: extract and reconcile for user assertions
-        if event.role == "user" and len(content.split()) > 3:
+        if event.role == "user" and len(tokenize(content)) > 3:  # works for scripts without spaces
             return (
                 FactIndexingAction.EXTRACT_AND_RECONCILE,
                 "Substantive user turn evaluated for candidate facts",

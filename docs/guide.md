@@ -23,6 +23,16 @@ Build `FactCandidate`s (your extractor, or `StructuredFactExtractor`) and call `
 - `tentative` against a confirmed fact -> `REVIEW` (held as `needs_review`; never overwrites).
 - identical value -> `SKIP`.
 
+### Automatic extraction
+With `llm_provider` set (level 3+), facts are extracted without any extra code: new turns from `fact_roles` (default:
+the user) are sent in batches of up to `fact_batch_tokens`, **which spends tokens**. It happens before facts are read,
+on `close_episodes`/`extract_facts`, or in the background (section 3). Each fact cites the turn that states it; existing
+keys are offered to the model so updates supersede old values. Outages and rate limits leave turns pending for a later attempt; a batch whose replies are repeatedly unusable is
+skipped. Facts are never guessed. Disable with `auto_facts=False`. Model-extracted facts can be wrong or inconsistently named, and anything
+a user states can become a fact, so review before relying on them for decisions.
+In a 10-case live check of updates versus separate facts (`gpt-oss-20b`, cases also used to adjust the prompt), 9 were
+right; the miss left two people holding the same role after a handover, because the model filed each under the person.
+
 ## 3. Reading
 `await engine.retrieve(tenant, query)` plans which sources the query needs:
 
@@ -60,8 +70,7 @@ index; `canary_query` verifies no residue. Deleted rows are tombstoned, so the h
 ## 6. Custom providers
 Implement the Protocols in `agent_memory.core.protocols` and pass them in:
 `MemoryEngine(llm_provider=..., embedding_provider=...)`. Both are optional.
-Note: `commit_fact_candidate` takes facts you already built; running the LLM extractor automatically inside `ingest`
-is not wired yet.
+`commit_fact_candidate` remains available for facts you build yourself.
 
 ## 7. Adapting the routers to your users
 The query, fact-indexing and evidence routers match trigger phrases; extend them without touching the code:

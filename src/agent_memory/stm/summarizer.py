@@ -7,6 +7,7 @@ from typing import Any, Dict, List, Optional
 from agent_memory.core.models import Episode, Event
 from agent_memory.core.parsing import parse_json_object
 from agent_memory.core.protocols import GenerationRequest, LLMProvider
+from agent_memory.core.transcript import UNTRUSTED_NOTICE, format_transcript
 
 logger = logging.getLogger(__name__)
 
@@ -46,14 +47,14 @@ class EpisodeSummarizer:
             )
 
         event_ids = [e.event_id for e in events]
-        lines = [f"[{e.role.upper()}]: {e.content or ''}" for e in events]
-        formatted_history = "\n".join(lines)
+        formatted_history = format_transcript(events)
 
         prompt = (
             f"Topic: {topic}\n"
             f"Analyze the following conversation events and return a JSON object with keys: "
             f"'decisions' (list of strings), 'rationale' (list of strings), "
-            f"'unresolved_work' (list of strings), and 'summary_text' (concise paragraph).\n\n"
+            f"'unresolved_work' (list of strings), and 'summary_text' (concise paragraph, in the conversation's "
+            f"language, keeping names, numbers and dates).\n{UNTRUSTED_NOTICE}\n\n"
             f"{formatted_history}"
         )
 

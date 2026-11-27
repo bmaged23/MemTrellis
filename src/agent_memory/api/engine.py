@@ -23,6 +23,7 @@ from agent_memory.storage.episode_store import SQLiteEpisodeStore
 from agent_memory.storage.fact_store import SQLiteFactStore
 from agent_memory.storage.sqlite_store import SQLiteEventStore
 from agent_memory.stm.auto_episodes import AutoEpisodeIndexer
+from agent_memory.stm.auto_facts import AutoFactExtractor
 from agent_memory.stm.context import STMContextBuilder
 from agent_memory.stm.fact_extractor import FactCandidate, StructuredFactExtractor
 from agent_memory.stm.fact_router import FactIndexingAction, FactIndexingRouter
@@ -55,6 +56,9 @@ class MemoryEngine:
         redact_pii: Optional[str] = None,
         redactor: Optional[PIIRedactor] = None,
         guard: Optional[PromptInjectionGuard] = None,
+        auto_facts: Optional[bool] = None,
+        fact_roles: Tuple[str, ...] = ("user",),
+        fact_batch_tokens: int = 1500,
     ) -> None:
         if redact_pii not in (None, "prompt", "ingest"):
             raise ValueError("redact_pii must be None, 'prompt' or 'ingest'")
@@ -107,6 +111,22 @@ class MemoryEngine:
                 token_threshold=episode_token_threshold,
             )
 
+        # Facts (L3+) are extracted automatically when a model is configured (it spends tokens).
+        self.auto_facts: Optional[AutoFactExtractor] = None
+        if (llm_provider is not None and level >= 3) if auto_facts is None else auto_facts:
+            if llm_provider is None:
+                raise ValueError("auto_facts needs an llm_provider")
+            self.auto_facts = AutoFactExtractor(
+                event_store=self.event_store,
+                fact_store=self.fact_store,
+                extractor=self.fact_extractor,
+                router=self.fact_router,
+                token_counter=self.token_counter,
+                commit=self._commit_extracted,
+                batch_tokens=fact_batch_tokens,
+                roles=fact_roles,
+            )
+
     def ingest(
         self,
         tenant_id: str,
@@ -144,6 +164,8 @@ class MemoryEngine:
         )
         committed_event = self.event_store.append_event(temp_event)
         self.dual_index.index_raw_event(committed_event)
+        if self.auto_facts:
+            self.auto_facts.note(tenant_id, conversation_id)
         if self.auto_episodes:
             self.auto_episodes.note(tenant_id, conversation_id)
         return committed_event
@@ -156,6 +178,8 @@ class MemoryEngine:
         """
         if not self.auto_episodes:
             raise RuntimeError("background indexing needs automatic episodes (level >= 2 or auto_episodes=True)")
+        if self.auto_facts:
+            self.auto_episodes.after_flush = self.auto_facts.flush
         self.auto_episodes.start()
 
     async def wait_until_indexed(self) -> None:
@@ -171,9 +195,21 @@ class MemoryEngine:
         self, tenant_id: str, conversation_id: Optional[str] = None, topic: Optional[str] = None
     ) -> List[Episode]:
         """Summarizes and indexes everything still pending, e.g. at the end of a session."""
+        if self.auto_facts:
+            await self.auto_facts.flush(tenant_id, conversation_id)
         if not self.auto_episodes:
             return []
         return await self.auto_episodes.flush(tenant_id, conversation_id, force=True, topic=topic)
+
+    def _commit_extracted(self, tenant_id: str, user_id: str, candidate: FactCandidate,
+                          project_id: Optional[str], conversation_id: str) -> Fact:
+        return self.commit_fact_candidate(tenant_id, user_id, candidate, project_id=project_id,
+                                          conversation_id=conversation_id)
+
+    async def extract_facts(self, tenant_id: str, conversation_id: Optional[str] = None) -> List[Fact]:
+        """Extracts facts from all pending turns now (also happens automatically before facts are read)."""
+        self._require_tenant(tenant_id)
+        return await self.auto_facts.flush(tenant_id, conversation_id) if self.auto_facts else []
 
     def session(self, tenant_id: str, user_id: str, project_id: Optional[str] = None) -> MemorySession:
         """A handle locked to one tenant (and project) to hand to request handlers or agents."""
@@ -250,6 +286,8 @@ class MemoryEngine:
         source_episode_ids: List[str] = []
 
         if plan.facts:
+            if self.auto_facts and not (self.auto_episodes and self.auto_episodes.running):
+                await self.auto_facts.flush(tenant_id)  # read-your-writes without a background worker
             facts = self.fact_store.get_active_facts(tenant_id, project_id=project_id)
 
         if plan.summaries or plan.exact:

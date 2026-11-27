@@ -54,7 +54,7 @@ def test_search_does_not_wait_for_background_indexing():
     async def run():
         llm = _SlowSummaries()
         llm.release = asyncio.Event()
-        eng = MemoryEngine(llm_provider=llm, query_planner="rules", episode_token_threshold=5)
+        eng = MemoryEngine(llm_provider=llm, query_planner="rules", episode_token_threshold=5, auto_facts=False)
         eng.start_background_indexing()
         eng.ingest("t", "u", "c", "user", "we picked the blue deployment strategy for releases")
         await asyncio.sleep(0.01)  # worker is now inside the summary call
@@ -78,7 +78,7 @@ def test_message_deleted_during_summarizing_is_never_stored():
     async def run():
         llm = _SlowSummaries()
         llm.release = asyncio.Event()
-        eng = MemoryEngine(llm_provider=llm, episode_token_threshold=5)
+        eng = MemoryEngine(llm_provider=llm, episode_token_threshold=5, auto_facts=False)
         eng.start_background_indexing()
         secret = eng.ingest("t", "u", "c", "user", "the secret codename is bluebird and nobody may know")
         await asyncio.sleep(0.01)
