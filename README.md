@@ -61,9 +61,12 @@ See [Embeddings are optional](docs/guide.md#8-embeddings-are-optional) (recommen
 
 ## Benchmarks
 
+Retrieval on LongMemEval-S (470 questions, own scorer, retrieval only): see
+[the guide](docs/guide.md#longmemeval-s-cleaned-session-retrieval-470-answerable-questions). No answer-accuracy scores yet.
+
 `agent_memory.evaluation` contains the harness and an offline first-party fixture suite (MemoryCaseBench).
-The LongMemEval and MemoryAgentBench adapters are **stubs** that load nothing: no external dataset has been
-downloaded or scored, and no score is claimed. Reproduce what exists with `pytest` and
+The library's LongMemEval and MemoryAgentBench adapter classes are still **stubs**; the retrieval numbers come from
+`scripts/eval_longmemeval.py`, and MemoryAgentBench has not been run. Reproduce what exists with `pytest` and
 `python scripts/run_m15_certification.py` (latency/recovery numbers for the storage layer on the stated hardware only).
 
 ## Development

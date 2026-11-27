@@ -95,8 +95,22 @@ unanswerable queries; not a public benchmark), GTX 1660 Ti, float32, about 2.3 G
 | Embedding, with query instruction (default) | 0.917 | 1.000 | 0.958 |
 | Embedding, `query_prefix=""` | 1.000 | 1.000 | 1.000 |
 
-The no-instruction variant scored higher here, against the model card's advice; the gap is two queries, too few to
-decide, so compare both on your own data.
+The no-instruction variant scored higher on this tiny set, but clearly lower on the larger benchmark below, so keep
+the default instruction.
+
+#### LongMemEval-S (cleaned): session retrieval, 470 answerable questions
+Own scorer (`scripts/eval_longmemeval.py`), **not official LongMemEval scores**; user turns only, 1,024 tokens per
+session (about 2.5% of sessions truncated), float32, GTX 1660 Ti. No answers are generated or judged.
+
+| Search | Any gold @1 | Any gold @5 | All gold @5 | All gold @10 | MRR |
+|---|---|---|---|---|---|
+| Built-in word matching | 0.623 | 0.830 | 0.621 | 0.723 | 0.714 |
+| BM25 (script baseline, not in the library) | 0.830 | 0.953 | 0.819 | 0.889 | 0.884 |
+| Embedding, with query instruction | 0.889 | 0.975 | 0.921 | 0.966 | 0.930 |
+| Embedding, no instruction | 0.815 | 0.957 | 0.847 | 0.940 | 0.880 |
+
+Embedding minus BM25, paired bootstrap 95% interval: +0.026 to +0.094 (any @1), +0.070 to +0.136 (all @5).
+BM25 was still ahead on single-session-user questions (0.938 vs 0.828 any @1).
 
 **Set the abstention threshold for your model.** `AdaptiveRetriever`'s default `abstention_threshold=0.25` is too low
 for this one: 5 of 6 unanswerable queries scored above it (6 of 6 without the instruction). On this set the classes
