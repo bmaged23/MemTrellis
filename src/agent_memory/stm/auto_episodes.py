@@ -7,8 +7,8 @@ from typing import Awaitable, Callable, Dict, List, Optional, Set, Tuple
 from agent_memory.core.models import Episode, Event
 from agent_memory.core.protocols import Clock, TokenCounter
 from agent_memory.indexing.summary_index import DualEpisodeIndex
-from agent_memory.storage.sqlite_store import SQLiteEventStore
 from agent_memory.stm.summarizer import EpisodeSummarizer, extractive_summary
+from agent_memory.storage.sqlite_store import SQLiteEventStore
 
 logger = logging.getLogger(__name__)
 
@@ -53,7 +53,7 @@ class AutoEpisodeIndexer:
         """Marks a conversation as having events that may need indexing."""
         self._dirty.add((tenant_id, conversation_id))
         self._noted.add(tenant_id)
-        if self.running:
+        if self.running and self._idle and self._wake:
             self._idle.clear()
             self._wake.set()
 
@@ -72,6 +72,7 @@ class AutoEpisodeIndexer:
         self._wake.set()
 
     async def _run(self) -> None:
+        assert self._wake is not None and self._idle is not None  # created by start()
         while True:
             await self._wake.wait()
             self._wake.clear()
@@ -89,7 +90,7 @@ class AutoEpisodeIndexer:
 
     async def wait_idle(self) -> None:
         """Returns once every full episode noted so far has been processed."""
-        if self.running:
+        if self.running and self._idle:
             await self._idle.wait()
 
     def cancel(self) -> None:

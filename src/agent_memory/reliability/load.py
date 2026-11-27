@@ -4,7 +4,7 @@ import asyncio
 import threading
 import tracemalloc
 from dataclasses import asdict, dataclass, field
-from typing import Dict, List, Optional
+from typing import Dict, List
 
 from agent_memory.api.engine import MemoryEngine
 from agent_memory.reliability.profiling import LatencyRecorder

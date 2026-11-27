@@ -3,10 +3,10 @@
 M00 Validation Suite: Validates all JSON schemas against representative fixtures
 and verifies routing decision categorization according to the specification.
 """
-import glob
 import json
 import os
 import sys
+
 import jsonschema
 
 SCHEMA_FIXTURE_MAP = [
@@ -42,7 +42,7 @@ def validate_schemas_and_fixtures():
             # Check schema itself is valid Draft 2020-12
             validator_cls = jsonschema.validators.validator_for(schema)
             validator_cls.check_schema(schema)
-            
+
             # Validate fixture against schema
             jsonschema.validate(instance=fixture, schema=schema)
             print(f" [PASS] Schema & Fixture: {os.path.basename(schema_path)} <-> {os.path.basename(fixture_path)}")
@@ -60,7 +60,8 @@ def validate_schemas_and_fixtures():
             catalog = json.load(f)
         idx_count = len(catalog.get("indexing_decisions", []))
         ret_count = len(catalog.get("retrieval_decisions", []))
-        print(f" [PASS] Routing Decisions Catalog: {idx_count} indexing signals, {ret_count} retrieval intents categorized")
+        print(f" [PASS] Routing Decisions Catalog: {idx_count} indexing signals, "
+              f"{ret_count} retrieval intents categorized")
         if idx_count < 7 or ret_count < 6:
             print(" [FAIL] Incomplete routing decisions catalog")
             all_passed = False

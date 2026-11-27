@@ -1,5 +1,4 @@
 import asyncio
-import pytest
 
 from agent_memory.core.models import Event
 from agent_memory.stm.fact_extractor import (

@@ -2,7 +2,7 @@
 
 from dataclasses import dataclass
 from enum import Enum
-from typing import Any, Dict, List, Optional, Tuple
+from typing import List, Optional
 
 from agent_memory.core.models import Fact
 from agent_memory.stm.fact_extractor import FactCandidate

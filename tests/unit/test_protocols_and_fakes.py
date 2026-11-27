@@ -1,20 +1,19 @@
 import asyncio
-import pytest
 from datetime import datetime, timezone
 
-from agent_memory.core.models import Event, Fact, MemoryScope
+from agent_memory.core.models import Event
 from agent_memory.core.protocols import (
-    LLMProvider,
-    EmbeddingProvider,
-    TokenCounter,
     Clock,
+    EmbeddingProvider,
     GenerationRequest,
+    LLMProvider,
+    TokenCounter,
 )
 from agent_memory.testing.fakes import (
     FakeClock,
-    FakeTokenCounter,
     FakeEmbeddingProvider,
     FakeLLMProvider,
+    FakeTokenCounter,
 )
 
 

@@ -1,10 +1,9 @@
 """Transactional outbox implementation for asynchronous and retryable projection indexing."""
 
+import sqlite3
 from dataclasses import dataclass
 from datetime import datetime, timezone
-import json
-import sqlite3
-from typing import Any, Dict, List, Optional
+from typing import List, Optional
 
 
 @dataclass

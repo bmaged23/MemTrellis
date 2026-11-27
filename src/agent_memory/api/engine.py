@@ -1,9 +1,8 @@
 """High-level public MemoryEngine API implementing Level 1 to Level 3 capabilities."""
 
 import dataclasses
-import re
-from typing import Any, Dict, List, Optional, Tuple
 import uuid
+from typing import Any, Dict, List, Optional, Tuple
 
 from agent_memory.api.session import MemorySession
 from agent_memory.consolidation.facts import FactReconciler, FactReconciliationOp
@@ -11,24 +10,23 @@ from agent_memory.core.budget import ContextManifest, TokenBudgetConfig
 from agent_memory.core.clock import SystemClock
 from agent_memory.core.models import Episode, Event, Fact
 from agent_memory.core.phrases import RoutingPhrases
-from agent_memory.core.text import HeuristicTokenCounter, tokenize
 from agent_memory.core.protocols import Clock, EmbeddingProvider, LLMProvider, TokenCounter
+from agent_memory.core.text import HeuristicTokenCounter, tokenize
 from agent_memory.indexing.summary_index import DualEpisodeIndex
 from agent_memory.retrieval.context_builder import UnifiedSTMContextBuilder
 from agent_memory.retrieval.planner import RetrievalPlanner
 from agent_memory.security.injection_guard import PromptInjectionGuard
 from agent_memory.security.pii_redactor import PIIRedactor
 from agent_memory.security.redacting_providers import RedactingEmbeddings, RedactingLLM
+from agent_memory.stm.auto_episodes import AutoEpisodeIndexer
+from agent_memory.stm.auto_facts import AutoFactExtractor
+from agent_memory.stm.fact_extractor import FactCandidate, StructuredFactExtractor
+from agent_memory.stm.fact_router import FactIndexingRouter
+from agent_memory.stm.retrieval_router import STMRetrievalRouter
+from agent_memory.stm.summarizer import EpisodeSummarizer
 from agent_memory.storage.episode_store import SQLiteEpisodeStore
 from agent_memory.storage.fact_store import SQLiteFactStore
 from agent_memory.storage.sqlite_store import SQLiteEventStore
-from agent_memory.stm.auto_episodes import AutoEpisodeIndexer
-from agent_memory.stm.auto_facts import AutoFactExtractor
-from agent_memory.stm.context import STMContextBuilder
-from agent_memory.stm.fact_extractor import FactCandidate, StructuredFactExtractor
-from agent_memory.stm.fact_router import FactIndexingAction, FactIndexingRouter
-from agent_memory.stm.retrieval_router import STMRetrievalBranch, STMRetrievalRouter
-from agent_memory.stm.summarizer import EpisodeSummarizer
 from agent_memory.testing.fakes import FakeLLMProvider
 
 
@@ -64,11 +62,11 @@ class MemoryEngine:
             raise ValueError("redact_pii must be None, 'prompt' or 'ingest'")
         # "prompt": originals are stored, redacted before reaching any model. "ingest": never stored at all.
         self.redact_pii = redact_pii
-        self.redactor = (redactor or PIIRedactor()) if redact_pii else None
+        self.redactor: Optional[PIIRedactor] = None
         if redact_pii:
-            llm_provider = RedactingLLM(llm_provider, self.redactor) if llm_provider else None
-            embedding_provider = (RedactingEmbeddings(embedding_provider, self.redactor)
-                                  if embedding_provider else None)
+            self.redactor = active = redactor or PIIRedactor()
+            llm_provider = RedactingLLM(llm_provider, active) if llm_provider else None
+            embedding_provider = RedactingEmbeddings(embedding_provider, active) if embedding_provider else None
         self.level = level
         self.clock = clock or SystemClock()
         self.token_counter = token_counter or HeuristicTokenCounter()
@@ -142,7 +140,7 @@ class MemoryEngine:
     ) -> Event:
         """Ingests a conversational turn, indexes raw event, and triggers fact evaluation."""
         self._require_tenant(tenant_id)
-        if self.redact_pii == "ingest":
+        if self.redact_pii == "ingest" and self.redactor:
             content = self.redactor.redact(content).redacted_text
             metadata = self.redactor.redact_dict(metadata) if metadata else metadata
         now_str = created_at or self.clock.now_utc().isoformat()  # pass created_at when importing history
@@ -230,7 +228,7 @@ class MemoryEngine:
     ) -> Fact:
         """Reconciles and commits a structured fact candidate."""
         self._require_tenant(tenant_id)
-        if self.redact_pii == "ingest":
+        if self.redact_pii == "ingest" and self.redactor:
             candidate = dataclasses.replace(candidate, value_json=self.redactor.redact_dict(candidate.value_json))
         active = self.fact_store.get_active_facts(tenant_id, project_id=project_id)
         now_str = self.clock.now_utc().isoformat()

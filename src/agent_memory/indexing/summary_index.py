@@ -160,7 +160,7 @@ class DualEpisodeIndex:
                           + (user_bonus if e.role == "user" else 0.0) for e in events]
             except Exception:
                 scores = None  # degrade to lexical
-        keyword = None
+        keyword: Dict[int, float] = {}
         if scores is None or self.hybrid:
             keyword = bm25_scores(query, {i: e.content or "" for i, e in enumerate(events)})
         if scores is None:
@@ -174,6 +174,7 @@ class DualEpisodeIndex:
 
     async def _query_vector(self, query: str) -> Optional[List[float]]:
         """Embeds the query once, even when summaries and exact messages are both ranked for it."""
+        assert self.embedding_provider is not None  # callers check first
         if self._last_query is None or self._last_query[0] != query:
             batch = await self.embedding_provider.embed([query], purpose="search_query")
             if not batch.vectors:
@@ -183,6 +184,7 @@ class DualEpisodeIndex:
 
     async def _model_name(self) -> str:
         if self._model is None:
+            assert self.embedding_provider is not None  # callers check first
             self._model = (await self.embedding_provider.metadata()).model_name
         return self._model
 

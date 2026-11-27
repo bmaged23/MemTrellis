@@ -1,7 +1,7 @@
 """Long-Term Memory (LTM) promotion decision router and retention policy engine."""
 
 from enum import Enum
-from typing import List, Optional, Tuple
+from typing import Optional, Tuple
 
 from agent_memory.core.models import Episode, Fact
 

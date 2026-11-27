@@ -1,8 +1,8 @@
 """Deterministic mock providers for offline testing and zero-cloud CI."""
 
-from datetime import datetime, timezone
-from typing import Any, Dict, List, Optional
 import hashlib
+from datetime import datetime, timezone
+from typing import Dict, List, Optional
 
 from agent_memory.core.protocols import (
     Clock,

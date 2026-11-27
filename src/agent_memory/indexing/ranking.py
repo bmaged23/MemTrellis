@@ -3,9 +3,11 @@
 import math
 from collections import Counter
 from functools import lru_cache
-from typing import Dict, Hashable, List
+from typing import Dict, Hashable, List, TypeVar
 
 from agent_memory.core.text import tokenize
+
+Key = TypeVar("Key", bound=Hashable)
 
 
 @lru_cache(maxsize=50_000)
@@ -13,7 +15,7 @@ def _term_counts(text: str) -> Counter:
     return Counter(tokenize(text))
 
 
-def bm25_scores(query: str, docs: Dict[Hashable, str], k1: float = 1.5, b: float = 0.75) -> Dict[Hashable, float]:
+def bm25_scores(query: str, docs: Dict[Key, str], k1: float = 1.5, b: float = 0.75) -> Dict[Key, float]:
     """
     BM25 of every document against the query, scaled to 0..1 (share of the best score the query's terms
     could reach), so thresholds mean the same for any query length. Statistics come only from `docs`.
@@ -37,9 +39,9 @@ def bm25_scores(query: str, docs: Dict[Hashable, str], k1: float = 1.5, b: float
     return scores
 
 
-def reciprocal_rank_fusion(*score_maps: Dict[Hashable, float], k: int = 60) -> Dict[Hashable, float]:
+def reciprocal_rank_fusion(*score_maps: Dict[Key, float], k: int = 60) -> Dict[Key, float]:
     """Combines rankings: each contributes 1 / (k + rank). Equal scores share a rank."""
-    fused: Dict[Hashable, float] = {}
+    fused: Dict[Key, float] = {}
     for scores in score_maps:
         ordered: List = sorted(scores.items(), key=lambda x: x[1], reverse=True)
         rank, previous = 0, None

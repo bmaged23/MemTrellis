@@ -1,13 +1,12 @@
-import pytest
 
 from agent_memory.consolidation.facts import (
-    FactReconciliationOp,
     FactReconciler,
+    FactReconciliationOp,
 )
 from agent_memory.consolidation.relationships import RelationshipManager
 from agent_memory.core.models import Fact, Relation
-from agent_memory.storage.fact_store import SQLiteFactStore
 from agent_memory.stm.fact_extractor import FactCandidate
+from agent_memory.storage.fact_store import SQLiteFactStore
 
 
 def test_fact_reconciliation_operations():

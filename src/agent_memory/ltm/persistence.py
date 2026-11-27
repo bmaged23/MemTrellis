@@ -1,12 +1,11 @@
 """Long-Term Memory (LTM) cross-conversation persistence, scoping, and deletion lifecycle."""
 
-from dataclasses import asdict
-from datetime import datetime, timezone
 import json
 import sqlite3
-from typing import Any, Dict, List, Optional, Tuple
+from dataclasses import asdict
+from typing import Any, Dict, List, Optional
 
-from agent_memory.core.models import Episode, Fact, MemoryScope
+from agent_memory.core.models import Episode, Fact
 
 
 class LTMStore:
@@ -144,7 +143,10 @@ class LTMStore:
         entity_id: Optional[str] = None,
     ) -> List[Fact]:
         """Queries active durable facts with strict project and tenant scoping."""
-        query = "SELECT * FROM ltm_facts WHERE tenant_id = ? AND is_deleted = 0 AND lifecycle IN ('active_durable', 'active_transient')"
+        query = (
+            "SELECT * FROM ltm_facts WHERE tenant_id = ? AND is_deleted = 0 "
+            "AND lifecycle IN ('active_durable', 'active_transient')"
+        )
         params = [tenant_id]
 
         if project_id:

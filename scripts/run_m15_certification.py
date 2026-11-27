@@ -14,7 +14,11 @@ sys.path.insert(0, str(ROOT / "src"))
 
 from agent_memory.api.engine import MemoryEngine  # noqa: E402
 from agent_memory.reliability import (  # noqa: E402
-    backup_database, evaluate_gates, hardware_info, restore_and_verify, run_load_tier,
+    backup_database,
+    evaluate_gates,
+    hardware_info,
+    restore_and_verify,
+    run_load_tier,
 )
 
 TIERS = [
@@ -72,7 +76,8 @@ def canary_matrix() -> tuple:
             if owner == prober:
                 continue
             r = asyncio.run(eng.retrieve(prober, "what exactly did I say about CANARY database password?"))
-            blob = " ".join(e.content or "" for e in r["fallback_events"]) + " ".join(str(f.value_json) for f in r["facts"])
+            blob = " ".join(e.content or "" for e in r["fallback_events"])
+            blob += " " + " ".join(str(f.value_json) for f in r["facts"])
             probes += 1
             leaks += int(f"CANARY-{owner}" in blob)
     return leaks, probes

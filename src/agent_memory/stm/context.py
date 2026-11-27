@@ -1,6 +1,6 @@
 """Short-Term Memory (STM) context builder and deterministic trimming logic."""
 
-from typing import Any, Dict, List, Optional, Tuple
+from typing import Dict, List, Optional, Tuple
 
 from agent_memory.core.budget import ContextManifest, TokenBudgetConfig
 from agent_memory.core.models import Event
@@ -80,7 +80,8 @@ class STMContextBuilder:
             final_messages.append({"role": "system", "content": system_instruction})
 
         if active_state_text:
-            final_messages.append({"role": "system", "content": f"<active_state>\n{active_state_text}\n</active_state>"})
+            state_block = f"<active_state>\n{active_state_text}\n</active_state>"
+            final_messages.append({"role": "system", "content": state_block})
 
         if no_history or not events:
             return final_messages, manifest

@@ -2,7 +2,7 @@
 
 import re
 from dataclasses import dataclass
-from typing import List, Tuple
+from typing import Any, List, Tuple
 
 
 @dataclass
@@ -89,7 +89,7 @@ class PIIRedactor:
             categories_hit=categories_hit,
         )
 
-    def redact_dict(self, data: dict) -> dict:
+    def redact_dict(self, data: Any) -> Any:
         """
         Recursively redacts all string values in a nested dict/list structure.
         Returns a new dict (does not mutate the original).

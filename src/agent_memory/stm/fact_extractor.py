@@ -1,13 +1,12 @@
 """Structured fact extraction, key normalization, and candidate validation."""
 
-from dataclasses import dataclass, field
-import json
 import logging
 import re
 import unicodedata
+from dataclasses import dataclass
 from typing import Any, Dict, List, Optional, Tuple
 
-from agent_memory.core.models import Event, Fact
+from agent_memory.core.models import Event
 from agent_memory.core.parsing import parse_json_object
 from agent_memory.core.protocols import GenerationRequest, LLMProvider
 from agent_memory.core.transcript import UNTRUSTED_NOTICE, format_transcript

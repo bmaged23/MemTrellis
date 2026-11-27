@@ -1,5 +1,4 @@
 import asyncio
-import pytest
 
 from agent_memory.consolidation.episodes import ConsolidationOp, EpisodeConsolidator
 from agent_memory.core.models import Episode, Event
@@ -202,7 +201,8 @@ def test_dual_indexing_and_depth_d3_fallback():
 def test_baseline_b2_and_b3_runners():
     async def _run():
         llm = FakeLLMProvider(
-            canned_response='{"decisions": [], "rationale": [], "unresolved_work": [], "summary_text": "Rolling session recap."}'
+            canned_response='{"decisions": [], "rationale": [], "unresolved_work": [], '
+                            '"summary_text": "Rolling session recap."}'
         )
         summarizer = EpisodeSummarizer(llm_provider=llm)
         b2 = BaselineB2RollingSummary(summarizer=summarizer)

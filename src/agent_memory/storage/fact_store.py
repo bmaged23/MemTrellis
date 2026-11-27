@@ -2,9 +2,9 @@
 
 import json
 import sqlite3
-from typing import Any, Dict, List, Optional
+from typing import List, Optional
 
-from agent_memory.core.models import Fact, Relation
+from agent_memory.core.models import Fact
 
 
 class SQLiteFactStore:

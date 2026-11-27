@@ -7,7 +7,11 @@ import pytest
 from agent_memory.api.engine import MemoryEngine
 from agent_memory.core.protocols import EmbeddingProvider, GenerationRequest, LLMProvider
 from agent_memory.integrations.openai_compat import (
-    BudgetExceeded, BudgetTriplet, CloudDisabled, OpenAICompatibleEmbeddings, OpenAICompatibleLLM,
+    BudgetExceeded,
+    BudgetTriplet,
+    CloudDisabled,
+    OpenAICompatibleEmbeddings,
+    OpenAICompatibleLLM,
 )
 from agent_memory.integrations.service import ChatMessageHistory, MemoryService
 
@@ -59,7 +63,8 @@ def test_each_budget_limit_halts_before_sending(budget, limit):
 def test_embeddings_order_and_count_validation():
     def transport(url, headers, body):
         return {"data": [{"index": 1, "embedding": [0.2]}, {"index": 0, "embedding": [0.1]}]}
-    emb = OpenAICompatibleEmbeddings("https://x", "m", "k", BudgetTriplet(5, 1000, 1), enabled=True, transport=transport)
+    emb = OpenAICompatibleEmbeddings("https://x", "m", "k", BudgetTriplet(5, 1000, 1), enabled=True,
+                                     transport=transport)
     assert asyncio.run(emb.embed(["a", "b"])).vectors == [[0.1], [0.2]]
     with pytest.raises(RuntimeError):
         asyncio.run(emb.embed(["a", "b", "c"]))

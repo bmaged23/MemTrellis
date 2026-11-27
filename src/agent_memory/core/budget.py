@@ -1,7 +1,7 @@
 """Token budget definitions and context manifest structures."""
 
 from dataclasses import dataclass, field
-from typing import Any, Dict, List, Optional
+from typing import Dict, List
 
 
 @dataclass(frozen=True)

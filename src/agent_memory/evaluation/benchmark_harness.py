@@ -6,7 +6,6 @@ import time
 from dataclasses import dataclass, field
 from typing import Any, Dict, List, Optional, Protocol, runtime_checkable
 
-
 # ---------------------------------------------------------------------------
 # Shared types
 # ---------------------------------------------------------------------------
@@ -139,11 +138,11 @@ class MemoryCaseBenchAdapter:
 
     NAME = "MemoryCaseBench"
 
-    def __init__(self, fixtures: Optional[List[Dict[str, Any]]] = None) -> None:
+    def __init__(self, fixtures: Optional[List[Any]] = None) -> None:
         if fixtures is None:
             from agent_memory.evaluation.case_bench import MEMORY_CASE_BENCH_FIXTURES
             fixtures = MEMORY_CASE_BENCH_FIXTURES
-        self._fixtures = fixtures
+        self._fixtures: List[Any] = list(fixtures)
 
     def load_cases(self) -> List[BenchmarkCase]:
         cases = []
@@ -159,7 +158,7 @@ class MemoryCaseBenchAdapter:
                 ]
                 expected_facts = []
                 expected_retrievals = list(getattr(fx, "expected_fact_ids", []))
-                metadata = {}
+                metadata: Dict[str, Any] = {}
             else:
                 # Plain dict (custom fixtures)
                 context_turns = fx.get("context_turns", [fx.get("context", "")])

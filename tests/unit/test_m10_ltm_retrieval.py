@@ -1,7 +1,6 @@
-import pytest
 
 from agent_memory.consolidation.relationships import RelationshipManager
-from agent_memory.core.models import Episode, Fact, Relation
+from agent_memory.core.models import Fact, Relation
 from agent_memory.evaluation.case_bench import MEMORY_CASE_BENCH_FIXTURES
 from agent_memory.ltm.persistence import LTMStore
 from agent_memory.ltm.retrieval import LTMRetriever

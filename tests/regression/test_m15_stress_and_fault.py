@@ -8,7 +8,6 @@ Tests:
 """
 
 import asyncio
-import sqlite3
 import threading
 from typing import List
 
@@ -16,8 +15,7 @@ from agent_memory.api.engine import MemoryEngine
 from agent_memory.indexing.outbox import TransactionalOutbox
 from agent_memory.indexing.outbox_worker import OutboxWorker
 from agent_memory.storage.sqlite_store import SQLiteEventStore
-from agent_memory.testing.fakes import FakeClock, FakeEmbeddingProvider
-
+from agent_memory.testing.fakes import FakeEmbeddingProvider
 
 # ---------------------------------------------------------------------------
 # M15-T1: 500-turn conversation stress test

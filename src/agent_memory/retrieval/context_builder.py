@@ -1,6 +1,6 @@
 """Unified context builder integrating facts, episode summaries, and evidence fallback."""
 
-from typing import Any, Dict, List, Optional, Tuple
+from typing import Dict, List, Optional, Tuple
 
 from agent_memory.core.budget import ContextManifest, TokenBudgetConfig
 from agent_memory.core.models import Episode, Event, Fact
@@ -143,7 +143,8 @@ class UnifiedSTMContextBuilder:
 
         # 3. Inject original evidence fallback (Depth D3)
         if fallback_events and remaining_budget > 30:
-            fb_lines, fitted = [], []
+            fb_lines: List[str] = []
+            fitted: List[Event] = []
             for e in fallback_events:
                 line = safe(format_evidence(e), e.event_id)
                 block = "<original_evidence>\n" + "\n".join(fb_lines + [line]) + "\n</original_evidence>"
@@ -166,12 +167,12 @@ class UnifiedSTMContextBuilder:
         #    A tool call and its outputs are one unit, and the window stays contiguous.
         selected: List[List[Dict[str, str]]] = []
         full = False
-        for block in reversed(group_atomic_blocks(recent_events)):
-            msgs = [{"role": e.role, "content": self._redact(e.content or "")} for e in block]
+        for turns in reversed(group_atomic_blocks(recent_events)):
+            msgs = [{"role": e.role, "content": self._redact(e.content or "")} for e in turns]
             tokens = self.token_counter.count_messages(msgs, model=model)
             full = full or tokens > remaining_budget
             if full:
-                for e in block:
+                for e in turns:
                     manifest.omitted_event_ids.append(e.event_id)
                     manifest.omission_reasons[e.event_id] = "recent_history_budget_overflow"
                 continue
@@ -179,7 +180,7 @@ class UnifiedSTMContextBuilder:
             manifest.history_tokens += tokens
             manifest.used_tokens += tokens
             remaining_budget -= tokens
-            manifest.included_event_ids.extend(e.event_id for e in block)
+            manifest.included_event_ids.extend(e.event_id for e in turns)
         for msgs in reversed(selected):
             final_messages.extend(msgs)
 

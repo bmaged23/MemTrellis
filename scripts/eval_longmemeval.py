@@ -12,10 +12,9 @@ import asyncio
 import hashlib
 import json
 import random
-import re
 import sys
 import time
-from collections import Counter, defaultdict
+from collections import defaultdict
 from datetime import datetime, timezone
 from pathlib import Path
 
@@ -26,7 +25,7 @@ from agent_memory.core.models import Episode  # noqa: E402
 from agent_memory.core.protocols import EmbeddingBatch  # noqa: E402
 from agent_memory.indexing.ranking import bm25_scores, reciprocal_rank_fusion  # noqa: E402
 from agent_memory.indexing.summary_index import DualEpisodeIndex  # noqa: E402
-from agent_memory.integrations.hf_embeddings import QWEN_QUERY_PREFIX, HuggingFaceEmbeddings  # noqa: E402
+from agent_memory.integrations.hf_embeddings import HuggingFaceEmbeddings  # noqa: E402
 
 MAX_SEQ_TOKENS = 1024
 BATCH_TOKENS = 4096  # padded tokens per batch; keeps a 6 GB GPU out of shared system memory
@@ -93,7 +92,9 @@ async def main(data_path: str, model_path: str, limit: int = 0) -> int:
     key = {t: hashlib.sha1(t.encode()).hexdigest() for t in unique}
     vectors = {(False, t): saved[key[t]].tolist() for t in unique if key[t] in saved}
     todo = [t for t in unique if key[t] not in saved]
-    cost = lambda t: min(len(t), MAX_SEQ_TOKENS * 4)  # characters that actually reach the model
+    def cost(t):  # characters that actually reach the model
+        return min(len(t), MAX_SEQ_TOKENS * 4)
+
     total, done_cost = sum(map(cost, todo)), 0
     start, last_report = time.perf_counter(), 0.0
     print(f"{len(data)} questions, {len(unique)} unique sessions, {len(todo)} still to embed", flush=True)

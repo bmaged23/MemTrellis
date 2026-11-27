@@ -62,6 +62,7 @@ tied to the embedding model's name; changing models re-embeds.
 ## 4. LTM and adaptive retrieval (L4/L5)
 Promote facts with `LTMStore.promote_fact` (see `LTMPromotionRouter` for policy). `AdaptiveRetriever.retrieve_adaptive`
 tries exact lookup first, then hybrid search, escalates for verbatim requests, and **abstains** when nothing is relevant.
+Its `QueryBudget` limits are **not enforced yet**.
 
 ## 5. Deletion
 `DeletionPropagator.delete(id, tenant)` cascades through events, facts (whole supersession chain), LTM, outbox and the

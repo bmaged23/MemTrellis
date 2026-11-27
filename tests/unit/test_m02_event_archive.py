@@ -1,6 +1,5 @@
 import os
 import tempfile
-import pytest
 
 from agent_memory.core.models import Event
 from agent_memory.storage.sqlite_store import SQLiteEventStore
@@ -8,7 +7,7 @@ from agent_memory.storage.sqlite_store import SQLiteEventStore
 
 def test_append_and_replay_sequential_events():
     store = SQLiteEventStore(":memory:")
-    
+
     evt0 = store.append_event(
         Event(
             event_id="e0",
@@ -52,7 +51,7 @@ def test_append_and_replay_sequential_events():
 
 def test_idempotency_and_duplicate_handling():
     store = SQLiteEventStore(":memory:")
-    
+
     evt_a = store.append_event(
         Event(
             event_id="e_idemp_1",
@@ -102,7 +101,7 @@ def test_idempotency_and_duplicate_handling():
 
 def test_tenant_isolation_boundary():
     store = SQLiteEventStore(":memory:")
-    
+
     store.append_event(
         Event(
             event_id="e_t1",
@@ -140,7 +139,7 @@ def test_tenant_isolation_boundary():
 
 def test_tombstoning_and_erasure():
     store = SQLiteEventStore(":memory:")
-    
+
     store.append_event(
         Event(
             event_id="e_del",

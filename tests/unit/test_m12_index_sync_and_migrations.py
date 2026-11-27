@@ -1,5 +1,4 @@
 import asyncio
-import pytest
 
 from agent_memory.core.models import Fact
 from agent_memory.indexing.outbox import TransactionalOutbox
@@ -85,7 +84,7 @@ def test_outbox_worker_and_stale_protection():
         )
 
         # Worker processes batch
-        processed = await worker.process_batch(limit=5)
+        await worker.process_batch(limit=5)
         # Stale job should be safely completed without updating projection
         assert "fact_db" not in worker.processed_records
         j = outbox.get_job("stale_job")

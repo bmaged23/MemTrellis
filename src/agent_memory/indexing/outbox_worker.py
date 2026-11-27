@@ -1,11 +1,10 @@
 """Outbox worker and migration engine for rebuilds and embedding model cutovers."""
 
-import asyncio
-from typing import Any, Callable, Dict, List, Optional, Tuple
+from typing import Callable, Dict, List, Optional, Tuple
 
-from agent_memory.core.models import Episode, Fact
+from agent_memory.core.models import Fact
 from agent_memory.core.protocols import EmbeddingProvider
-from agent_memory.indexing.outbox import OutboxJob, TransactionalOutbox
+from agent_memory.indexing.outbox import TransactionalOutbox
 
 
 class OutboxWorker:

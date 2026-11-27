@@ -172,7 +172,8 @@ async def run_question(x, arm, vectors, embedder, models, summary_dir):
     else:
         parts, fallbacks = [], 0
         for sid in top:
-            saved = summary_dir / (hashlib.sha1(f"{sid}|{SESSION_CHARS}|{MODELS['summary']}".encode()).hexdigest() + ".json")
+            key = f"{sid}|{SESSION_CHARS}|{MODELS['summary']}"
+            saved = summary_dir / (hashlib.sha1(key.encode()).hexdigest() + ".json")
             if saved.exists():
                 entry = json.loads(saved.read_text())
             else:

@@ -1,6 +1,5 @@
-import pytest
 
-from agent_memory.core.models import Episode, Fact
+from agent_memory.core.models import Fact
 from agent_memory.ltm.persistence import LTMStore
 from agent_memory.ltm.promotion_router import LTMPromotionDecision, LTMPromotionRouter
 

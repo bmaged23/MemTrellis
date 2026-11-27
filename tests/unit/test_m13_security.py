@@ -1,11 +1,11 @@
 """M13 — Tenant Security, Multi-Agent Scopes, Prompt-Injection Defense & Deletion Propagation."""
 
 import pytest
-from agent_memory.security.acl import MemoryQuery, ScopeEnforcer, SecurityError
-from agent_memory.security.pii_redactor import PIIRedactor
-from agent_memory.security.injection_guard import PromptInjectionGuard
-from agent_memory.security.deletion_propagator import DeletionPropagator, DeletionReceipt
 
+from agent_memory.security.acl import MemoryQuery, ScopeEnforcer, SecurityError
+from agent_memory.security.deletion_propagator import DeletionPropagator
+from agent_memory.security.injection_guard import PromptInjectionGuard
+from agent_memory.security.pii_redactor import PIIRedactor
 
 # ---------------------------------------------------------------------------
 # Test helpers / stub stores

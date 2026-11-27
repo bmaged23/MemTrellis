@@ -1,19 +1,19 @@
 """M14 — Benchmark Adapters: MemoryCaseBench, LongMemEval stub, MemoryAgentBench stub."""
 
 import pytest
+
 from agent_memory.evaluation.benchmark_harness import (
     BenchmarkAdapter,
     BenchmarkCase,
-    BenchmarkResult,
     BenchmarkReport,
-    MemoryCaseBenchAdapter,
+    BenchmarkResult,
     LongMemEvalAdapter,
     MemoryAgentBenchAdapter,
+    MemoryCaseBenchAdapter,
     _f1,
-    _recall_at_k,
     _hallucination_rate,
+    _recall_at_k,
 )
-
 
 # ---------------------------------------------------------------------------
 # M14-T1: Scoring utility functions

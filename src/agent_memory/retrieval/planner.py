@@ -6,7 +6,11 @@ from typing import Optional
 
 from agent_memory.core.parsing import parse_json_object
 from agent_memory.core.protocols import GenerationRequest, LLMProvider
-from agent_memory.stm.retrieval_router import DEFAULT_RATIONALE, STMRetrievalBranch, STMRetrievalRouter
+from agent_memory.stm.retrieval_router import (
+    DEFAULT_RATIONALE,
+    STMRetrievalBranch,
+    STMRetrievalRouter,
+)
 
 logger = logging.getLogger(__name__)
 
@@ -82,7 +86,7 @@ class RetrievalPlanner:
 
     async def plan(self, query: str) -> RetrievalPlan:
         by_rules = self.plan_with_rules(query)
-        if not self._needs_model(by_rules):
+        if self.llm_provider is None or not self._needs_model(by_rules):
             return by_rules
         try:
             result = await self.llm_provider.generate(

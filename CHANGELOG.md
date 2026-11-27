@@ -15,6 +15,7 @@ All notable changes. Format: Keep a Changelog; versions follow SemVer once 1.0 s
 - M17 (optional, stdlib-only): OpenAI-compatible providers with enforced budget triplet, framework-neutral service and chat-history adapters in `agent_memory.integrations`.
 
 ### Changed
+- Lint line length is 120; CI runs `ruff` and `mypy`.
 - Facts are extracted automatically when a model is configured (`auto_facts`, `fact_roles`, `fact_batch_tokens`).
 - Text sent for summarizing and extraction is marked untrusted and cannot imitate other turns.
 - Retrieved memory is sent as an untrusted user-role message (never as a system instruction); optional PII redaction,
@@ -33,6 +34,7 @@ All notable changes. Format: Keep a Changelog; versions follow SemVer once 1.0 s
   embedder degrades to lexical search. `MemoryEngine(llm_provider=...)` accepts any `LLMProvider`.
 
 ### Fixed
+- Episode chunking called custom token counters without the required `model` argument.
 - The fact router skipped sentences in scripts without spaces; fact keys lost combining marks.
 - Text in scripts without spaces counted as ~1 token and matched nothing in keyword search; non-ASCII text was matched
   case-sensitively.

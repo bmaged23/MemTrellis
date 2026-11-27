@@ -1,5 +1,4 @@
 import asyncio
-import pytest
 
 from agent_memory.core.models import Episode, Event, Fact
 from agent_memory.indexing.summary_index import DualEpisodeIndex

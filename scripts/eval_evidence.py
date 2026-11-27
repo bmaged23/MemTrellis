@@ -22,6 +22,7 @@ sys.path.insert(0, str(ROOT / "src"))
 sys.path.insert(0, str(ROOT / "scripts"))
 
 import eval_answers  # noqa: E402
+
 from agent_memory.indexing.ranking import bm25_scores, reciprocal_rank_fusion  # noqa: E402
 from agent_memory.integrations.hf_embeddings import HuggingFaceEmbeddings  # noqa: E402
 
@@ -125,7 +126,9 @@ async def embed_all(provider, texts, folder, purpose):
     for shard in folder.glob("*.pt"):
         saved.update(torch.load(shard, weights_only=True))
     todo = sorted({t for t in texts if digest(t) not in saved}, key=len)
-    cost = lambda t: min(len(t), MAX_TOKENS * 4)
+    def cost(t):
+        return min(len(t), MAX_TOKENS * 4)
+
     total, spent, i, start, last = sum(map(cost, todo)), 0, 0, time.perf_counter(), 0.0
     print(f"{len(todo)} {purpose} texts to embed", flush=True)
     while i < len(todo):

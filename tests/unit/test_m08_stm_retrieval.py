@@ -1,5 +1,4 @@
 import asyncio
-import pytest
 
 from agent_memory.api.engine import MemoryEngine
 from agent_memory.core.budget import TokenBudgetConfig
@@ -124,7 +123,7 @@ def test_memory_engine_end_to_end_retrieval_and_context():
                 role="user",
                 content="Our port config is port_code_8088.",
             )
-            evt2 = engine.ingest(
+            engine.ingest(
                 tenant_id="tenant_x",
                 user_id="u1",
                 conversation_id="c_arch",

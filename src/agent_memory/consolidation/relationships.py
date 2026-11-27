@@ -1,6 +1,6 @@
 """Entity relationship graph and dependency impact engine."""
 
-from typing import Dict, List, Optional, Set
+from typing import Dict, List, Set
 
 from agent_memory.core.models import Relation
 

@@ -2,7 +2,7 @@
 
 from dataclasses import dataclass
 from enum import Enum
-from typing import Dict, List, Optional, Tuple
+from typing import List
 
 from agent_memory.core.models import Episode
 
@@ -78,7 +78,8 @@ class EpisodeConsolidator:
                 )
 
             # 3. MERGE if same conversation, same topic, and overlapping/contiguous spans
-            if existing.conversation_id == candidate.conversation_id and existing.topic.lower() == candidate.topic.lower():
+            if (existing.conversation_id == candidate.conversation_id
+                    and existing.topic.lower() == candidate.topic.lower()):
                 merged_spans = list(existing.source_spans)
                 for sp in candidate.source_spans:
                     if sp not in merged_spans:

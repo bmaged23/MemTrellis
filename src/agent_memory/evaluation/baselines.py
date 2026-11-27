@@ -1,6 +1,6 @@
 """Baseline evaluation runners B0 and B1 for Short-Term Memory."""
 
-from typing import Any, Dict, List, Optional, Tuple
+from typing import Dict, List, Tuple
 
 from agent_memory.core.budget import TokenBudgetConfig
 from agent_memory.core.models import Event

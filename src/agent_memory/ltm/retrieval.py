@@ -1,11 +1,11 @@
 """Long-Term Memory (LTM) retrieval engine with temporal queries, graph expansion, and alias resolution."""
 
-from dataclasses import dataclass, field
 import re
+from dataclasses import dataclass, field
 from typing import Any, Dict, List, Optional, Set, Tuple
 
 from agent_memory.consolidation.relationships import RelationshipManager
-from agent_memory.core.models import Episode, Event, Fact
+from agent_memory.core.models import Fact
 from agent_memory.ltm.persistence import LTMStore
 
 
@@ -79,7 +79,8 @@ class LTMRetriever:
         recent_subject: Optional[str] = None,
     ) -> LTMRetrievalResult:
         """Executes project-scoped retrieval with temporal and relational graph expansion."""
-        rewritten_q, rewrite_reason = self.rewrite_query(query, active_project_id=project_id, recent_subject=recent_subject)
+        rewritten_q, rewrite_reason = self.rewrite_query(
+            query, active_project_id=project_id, recent_subject=recent_subject)
 
         result = LTMRetrievalResult(rewritten_query=rewritten_q if rewrite_reason else None)
 

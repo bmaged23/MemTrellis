@@ -1,9 +1,9 @@
 """Adaptive multi-stage retrieval engine with early-exit fast paths, RRF reranking, and abstention."""
 
+import time
 from dataclasses import dataclass, field
 from enum import Enum
-import time
-from typing import Any, Dict, List, Optional, Tuple
+from typing import List, Optional
 
 from agent_memory.core.models import Episode, Event, Fact
 from agent_memory.core.phrases import RoutingPhrases
@@ -74,9 +74,11 @@ class AdaptiveRetriever:
         budget: Optional[QueryBudget] = None,
         bypass_routing: bool = False,
     ) -> AdaptiveRetrievalOutput:
-        """Executes adaptive multi-stage retrieval with early exits and counterfactual logging."""
+        """
+        Executes adaptive multi-stage retrieval with early exits and counterfactual logging.
+        `budget` is accepted but NOT yet enforced: no latency, token or cost limit is applied here.
+        """
         start_time = time.perf_counter()
-        active_budget = budget or QueryBudget()
 
         q_lower = query.strip().lower()
         output = AdaptiveRetrievalOutput(stage_reached=RetrievalStage.FAST_PATH_EXACT)
@@ -110,9 +112,7 @@ class AdaptiveRetriever:
             return output
 
         # Stage 2: Hybrid Lexical + Dense Vector Search (RRF)
-        stage2_start = time.perf_counter()
         episodes_scored = await self.dual_index.search_episodes(tenant_id, query, k=5)
-        stage2_latency = (time.perf_counter() - stage2_start) * 1000.0
 
         top_score = max((score for _, score in episodes_scored), default=0.0)
 
@@ -121,7 +121,8 @@ class AdaptiveRetriever:
             total_elapsed = (time.perf_counter() - start_time) * 1000.0
             output.stage_reached = RetrievalStage.ABSTAIN
             output.abstain = True
-            output.abstain_reason = f"No memory record met minimum relevance threshold ({top_score:.3f} < {self.abstention_threshold})"
+            output.abstain_reason = (
+                f"No memory record met minimum relevance threshold ({top_score:.3f} < {self.abstention_threshold})")
             output.execution_time_ms = total_elapsed
             return output
 

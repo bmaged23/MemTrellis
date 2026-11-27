@@ -14,6 +14,15 @@ jobs:
       - run: pytest            # offline; no credentials or network needed
       - run: python -m agent_memory smoke
       - run: python scripts/check_licenses.py
+  lint:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12" }
+      - run: pip install ruff==0.17.6 mypy==2.4.1
+      - run: ruff check .
+      - run: mypy src --python-version 3.10 --ignore-missing-imports
   package:
     runs-on: ubuntu-latest
     steps:

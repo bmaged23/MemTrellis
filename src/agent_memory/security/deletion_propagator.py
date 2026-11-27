@@ -1,7 +1,7 @@
 """Deletion propagator: cascades tombstones across all storage layers."""
 
 from dataclasses import dataclass, field
-from typing import Any, Dict, List, Optional, Protocol
+from typing import List
 
 from agent_memory.indexing.summary_index import DualEpisodeIndex
 

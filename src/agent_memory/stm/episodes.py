@@ -2,7 +2,7 @@
 
 from dataclasses import dataclass, field
 from enum import Enum
-from typing import Any, Dict, List, Optional, Tuple
+from typing import List, Optional, Tuple
 
 from agent_memory.core.models import Event
 from agent_memory.core.protocols import TokenCounter
@@ -109,7 +109,7 @@ class EpisodeBoundaryDetector:
 
         # Check token pressure threshold
         messages = [{"role": e.role, "content": e.content or ""} for e in current_events]
-        total_tokens = self.token_counter.count_messages(messages)
+        total_tokens = self.token_counter.count_messages(messages, model="")
         if total_tokens >= self.token_threshold:
             return "CLOSE", f"Token threshold {self.token_threshold} exceeded (current: {total_tokens})"
 
@@ -146,7 +146,7 @@ class ChunkProcessor:
 
         for unit in atomic_units:
             unit_msgs = [{"role": e.role, "content": e.content or ""} for e in unit]
-            unit_tokens = self.token_counter.count_messages(unit_msgs)
+            unit_tokens = self.token_counter.count_messages(unit_msgs, model="")
 
             # If adding this unit exceeds max_tokens and we already have minimum tokens, finalize chunk
             if current_tokens + unit_tokens > self.max_tokens_per_chunk and current_tokens >= self.min_tokens_per_chunk:
@@ -168,7 +168,7 @@ class ChunkProcessor:
                     current_units = current_units[-self.overlap_events :]
                     overlap_flat = [e for u in current_units for e in u]
                     overlap_msgs = [{"role": e.role, "content": e.content or ""} for e in overlap_flat]
-                    current_tokens = self.token_counter.count_messages(overlap_msgs)
+                    current_tokens = self.token_counter.count_messages(overlap_msgs, model="")
                 else:
                     current_units = []
                     current_tokens = 0

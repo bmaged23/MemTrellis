@@ -1,7 +1,7 @@
 """Fact indexing decision router decoupling extraction triggers from write decisions."""
 
 from enum import Enum
-from typing import List, Optional, Tuple
+from typing import Optional, Tuple
 
 from agent_memory.core.models import Event
 from agent_memory.core.phrases import RoutingPhrases, starts_with_phrase

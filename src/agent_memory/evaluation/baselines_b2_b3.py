@@ -1,6 +1,6 @@
 """Baselines B2 and B3 for Level 2 Episodic Memory evaluation."""
 
-from typing import Dict, List, Optional, Tuple
+from typing import List, Optional, Tuple
 
 from agent_memory.core.models import Episode, Event
 from agent_memory.indexing.summary_index import DualEpisodeIndex

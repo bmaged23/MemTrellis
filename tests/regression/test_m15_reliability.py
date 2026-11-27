@@ -1,7 +1,6 @@
 """M15 - reliability certification tests (real stores, no stubs)."""
 
 import asyncio
-import os
 import sqlite3
 
 import pytest

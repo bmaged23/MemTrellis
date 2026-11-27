@@ -2,9 +2,9 @@
 
 import json
 import sqlite3
-from typing import Any, Dict, List, Optional
+from typing import List, Optional
 
-from agent_memory.core.models import Event, MemoryScope
+from agent_memory.core.models import Event
 
 
 class SQLiteEventStore:
@@ -229,7 +229,8 @@ class SQLiteEventStore:
 
     def has_other_project(self, tenant_id: str, conversation_id: str, project_id: str) -> bool:
         row = self._conn.execute(
-            "SELECT 1 FROM events WHERE tenant_id = ? AND conversation_id = ? AND COALESCE(project_id, '') != ? LIMIT 1",
+            "SELECT 1 FROM events WHERE tenant_id = ? AND conversation_id = ? "
+            "AND COALESCE(project_id, '') != ? LIMIT 1",
             (tenant_id, conversation_id, project_id),
         ).fetchone()
         return row is not None
