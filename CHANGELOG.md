@@ -15,6 +15,8 @@ All notable changes. Format: Keep a Changelog; versions follow SemVer once 1.0 s
 - M17 (optional, stdlib-only): OpenAI-compatible providers with enforced budget triplet, framework-neutral service and chat-history adapters in `agent_memory.integrations`.
 
 ### Changed
+- Exact-text retrieval now returns up to 10 messages from the top 5 episodes (was 5 from 3) and prefers user messages
+  slightly (`exact_k`, `exact_episodes`, `user_message_bonus`).
 - Model-free search is now BM25 (replaces word overlap). Optional hybrid BM25 + embedding ordering, off by default.
 - `query_planner="auto"` asks the model only when the phrase rules are unsure; `"llm"` asks nearly always.
 - Optional background indexing (`start_background_indexing`) keeps summarizing and embedding out of searches.

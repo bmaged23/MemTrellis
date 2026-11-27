@@ -112,3 +112,22 @@ def test_exact_text_is_tenant_scoped():
     eng = _engine()
     _seed(eng)
     assert _get(eng, "what exactly did i say about restore", tenant="other")["fallback_events"] == []
+
+
+def test_exact_retrieval_defaults_and_user_message_preference():
+    eng = MemoryEngine()
+    assert (eng.exact_k, eng.exact_episodes, eng.user_message_bonus, eng.top_k) == (10, 5, 0.05, 3)
+
+    class _Same(FakeEmbeddingProvider):
+        async def embed(self, texts, *, purpose="test"):
+            batch = await super().embed(["same"] * len(texts), purpose=purpose)
+            return batch
+
+    eng = MemoryEngine(embedding_provider=_Same(), exact_k=1)
+    said = eng.ingest("t", "u", "c", "user", "port number 8443")
+    eng.ingest("t", "u", "c", "assistant", "port number 8443 noted")
+    pool = eng.event_store.replay_events("t", "c")
+    top = asyncio.run(eng.dual_index.rank_events("t", "port", pool, 1, user_bonus=0.05))
+    assert [e.event_id for e in top] == [said.event_id]
+    newest = asyncio.run(eng.dual_index.rank_events("t", "port", pool, 1))  # no bonus: tie goes to newest
+    assert newest[0].role == "assistant"

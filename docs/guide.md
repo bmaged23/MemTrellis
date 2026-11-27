@@ -29,8 +29,8 @@ Build `FactCandidate`s (your extractor, or `StructuredFactExtractor`) and call `
 | Need | Returned |
 |---|---|
 | a current value, decision or constraint | `facts` |
-| an overview, history or reasons | `episodes` (summaries of the top `top_k`) |
-| precise wording or details | `fallback_events`: up to `exact_k` **original messages** from those top episodes (plus matching recent ones), instead of the summaries |
+| an overview, history or reasons | `episodes` (summaries of the top `top_k`, default 3) |
+| precise wording or details | `fallback_events`: up to `exact_k` (default 10) **original messages** from the top `exact_episodes` (default 5) episodes, plus matching recent ones, instead of the summaries. Messages from the user get `user_message_bonus` (default 0.05) added to their similarity |
 
 Phrase rules decide whenever they match. With `llm_provider` set, the model is asked **only when the rules are unsure**
 (`query_planner="auto"`). `"llm"` asks the model for nearly every query (slower, spends more tokens, catches cases where
@@ -134,6 +134,28 @@ revised after inspecting failures from this same sample, so treat it as slightly
 
 Weakest: temporal reasoning and preferences (4 of 7 each). The summary-based alternative has not been measured.
 Results: `reports/benchmarks/longmemeval-s-answers-sample.json`.
+
+#### Choosing exact-text settings
+Evidence selection (`scripts/eval_evidence.py`, questions not in the sample above; method chosen on 150, reported on
+278 others): share of questions where **all** labelled evidence messages were selected.
+
+| Setting (sessions / messages / user bonus) | All evidence | Mean characters sent |
+|---|---|---|
+| 3 / 5 / 0 (earlier default) | 65.1% | 2,928 |
+| 5 / 5 / 0.05 | 69.8% | 2,268 |
+| 3 / 10 / 0 | 80.6% | 6,728 |
+| **5 / 10 / 0.05 (default)** | **84.9%** | 5,146 |
+
+Answers on 44 further questions (unused for tuning or selection; 37 answerable, 7 unanswerable), same questions both ways:
+
+| Setting | Correct | Answerable | Unanswerable |
+|---|---|---|---|
+| 3 / 5 / 0 | 36/44 (82%) | 78% | 7/7 |
+| 5 / 10 / 0.05 | 39/44 (89%) | 89% | 6/7 |
+
+The answer difference (5 questions better, 2 worse) is **not statistically significant** (exact McNemar p = 0.45), and
+the new setting sent about twice the text. Use `exact_k=5` if cost matters more. The user bonus was chosen on
+LongMemEval, where evidence is mostly in user turns; set `user_message_bonus=0` if your users ask about assistant replies.
 
 **Set the abstention threshold for your model.** `AdaptiveRetriever`'s default `abstention_threshold=0.25` is too low
 for this one: 5 of 6 unanswerable queries scored above it (6 of 6 without the instruction). On this set the classes

@@ -43,7 +43,9 @@ class MemoryEngine:
         episode_token_threshold: int = 600,
         query_planner: str = "auto",
         top_k: int = 3,
-        exact_k: int = 5,
+        exact_k: int = 10,
+        exact_episodes: int = 5,
+        user_message_bonus: float = 0.05,
     ) -> None:
         self.level = level
         self.clock = clock or SystemClock()
@@ -64,7 +66,10 @@ class MemoryEngine:
         self.retrieval_router = STMRetrievalRouter(phrases=phrases)
         self.planner = RetrievalPlanner(self.retrieval_router, llm_provider, mode=query_planner)
         self.top_k = top_k
+        # exact-text retrieval: how many messages, from how many episodes, and the preference for user messages
         self.exact_k = exact_k
+        self.exact_episodes = exact_episodes
+        self.user_message_bonus = user_message_bonus
         self.unified_context_builder = UnifiedSTMContextBuilder(
             token_counter=self.token_counter,
             budget_config=self.budget_config,
@@ -198,7 +203,7 @@ class MemoryEngine:
         """
         Plans which sources the query needs, then retrieves them:
         current facts; and either episode summaries, or (for exact answers) the original messages behind
-        the top-k episodes, returned as `fallback_events` in conversation order.
+        the top episodes, returned as `fallback_events` in conversation order.
         """
         plan = await self.planner.plan(query)
 
@@ -213,7 +218,8 @@ class MemoryEngine:
         if plan.summaries or plan.exact:
             if self.auto_episodes and not self.auto_episodes.running:
                 await self.auto_episodes.flush(tenant_id)  # no background indexer: index before searching
-            scored = await self.dual_index.search_episodes(tenant_id, query, k=self.top_k)
+            wanted = self.exact_episodes if plan.exact else self.top_k
+            scored = await self.dual_index.search_episodes(tenant_id, query, k=wanted)
             found = [ep for ep, _ in scored if not project_id or ep.project_id in (None, project_id)]
             if plan.exact:
                 source_episode_ids = [ep.episode_id for ep in found]
@@ -247,7 +253,8 @@ class MemoryEngine:
             candidates.setdefault(event.event_id, event)
         pool = [e for e in candidates.values() if not project_id or e.project_id in (None, project_id)]
         pool.sort(key=lambda e: (e.created_at, e.conversation_id, e.ordinal))
-        best = await self.dual_index.rank_events(tenant_id, query, pool, self.exact_k)
+        best = await self.dual_index.rank_events(tenant_id, query, pool, self.exact_k,
+                                                 user_bonus=self.user_message_bonus)
         keep = {e.event_id for e in best}
         return [e for e in pool if e.event_id in keep]
 

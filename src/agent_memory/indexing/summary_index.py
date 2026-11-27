@@ -124,10 +124,12 @@ class DualEpisodeIndex:
         # the returned score is the similarity (not the fused rank score), so thresholds keep their meaning
         return [(mine[i], scores[i]) for i in ranked]
 
-    async def rank_events(self, tenant_id: str, query: str, events: List[Event], k: int) -> List[Event]:
+    async def rank_events(self, tenant_id: str, query: str, events: List[Event], k: int,
+                          user_bonus: float = 0.0) -> List[Event]:
         """
         The `k` events most relevant to the query, best first: embedding similarity when available
-        (event vectors are computed once and stored), word overlap otherwise.
+        (event vectors are computed once and stored), BM25 otherwise. `user_bonus` is added to the embedding
+        similarity of messages written by the user (it has no effect on keyword-only ranking).
         """
         if not events:
             return []
@@ -154,7 +156,8 @@ class DualEpisodeIndex:
                 q = await self._query_vector(query)
                 if q is None:
                     raise RuntimeError("no query vector")
-                scores = [self._cosine_similarity(q, self._event_vectors[(tenant_id, e.event_id)]) for e in events]
+                scores = [self._cosine_similarity(q, self._event_vectors[(tenant_id, e.event_id)])
+                          + (user_bonus if e.role == "user" else 0.0) for e in events]
             except Exception:
                 scores = None  # degrade to lexical
         keyword = None

@@ -46,6 +46,8 @@ ANSWER_PROMPT = (
     "Be brief."
 )
 CACHE_TAG = "vectors-Qwen3-Embedding-0.6B-1024"
+# retrieval settings per original-message arm: (sessions searched, messages sent, bonus for user messages)
+EXACT_ARMS = {"exact": (TOP_SESSIONS, EXACT_K, 0.0), "improved": (5, 10, 0.05)}
 
 
 class Quota(RuntimeError):
@@ -108,6 +110,19 @@ class Cached:
         return EmbeddingBatch(vectors=vectors, model="cached", dimension=len(vectors[0]))
 
 
+def fresh_sample(data, n):
+    """Questions used neither to write the answer instructions nor to choose the retrieval method."""
+    import eval_evidence
+
+    used = {x["question_id"] for x in sample(data, 50)}
+    rest = [x for x in data if x["question_id"] not in used and not x["question_id"].endswith("_abs")
+            and any(m.get("has_answer") for s in x["haystack_sessions"] for m in s)]
+    random.Random(23).shuffle(rest)  # same split as eval_evidence.py
+    unseen = rest[eval_evidence.DEV_SIZE:]
+    unseen += [x for x in data if x["question_id"].endswith("_abs") and x["question_id"] not in used]
+    return sample(unseen, n)
+
+
 def sample(data, n):
     """Interleaves question types (and ~10% abstention), so a partial run stays balanced."""
     rng = random.Random(11)
@@ -133,7 +148,8 @@ async def run_question(x, arm, vectors, embedder, models, summary_dir):
     for sid, turns in sessions.items():
         text = "\n".join(m["content"] for m in turns if m["role"] == "user")
         await index.index_episode(Episode(sid, "t", "u", sid, sid, "closed", [], text, "now"))
-    top = [e.episode_id for e, _ in await index.search_episodes("t", x["question"], k=TOP_SESSIONS)]
+    session_count, message_count, bonus = EXACT_ARMS.get(arm, (TOP_SESSIONS, EXACT_K, 0.0))
+    top = [e.episode_id for e, _ in await index.search_episodes("t", x["question"], k=session_count)]
     top.sort(key=dates.get)
     events = {sid: [Event(event_id=f"{sid}:{i}", tenant_id="t", user_id="u", conversation_id=sid, ordinal=i,
                           role=m["role"], content=m["content"], created_at=dates[sid])
@@ -143,9 +159,10 @@ async def run_question(x, arm, vectors, embedder, models, summary_dir):
               "type": x["question_type"], "gold_sessions_retrieved": len(gold_ids & set(top)),
               "gold_sessions": len(gold_ids)}
 
-    if arm == "exact":
+    if arm in EXACT_ARMS:
         pool = [e for sid in top for e in events[sid]]
-        chosen = {e.event_id for e in await index.rank_events("t", x["question"], pool, EXACT_K)}
+        chosen = {e.event_id for e in await index.rank_events("t", x["question"], pool, message_count,
+                                                              user_bonus=bonus)}
         picked = [Event(**{**e.__dict__, "content": (e.content or "")[:MESSAGE_CHARS]})
                   for e in pool if e.event_id in chosen]
         memory = "\n".join(format_evidence(e) for e in picked)
@@ -196,7 +213,7 @@ async def run_question(x, arm, vectors, embedder, models, summary_dir):
     return record
 
 
-async def main(data_path, model_path, n=50, arms=("exact", "summary")):
+async def main(data_path, model_path, n=50, arms=("exact", "summary"), fresh=False):
     import torch
 
     key = os.environ["GROQ_API_KEY"]
@@ -214,21 +231,22 @@ async def main(data_path, model_path, n=50, arms=("exact", "summary")):
     # a changed prompt or setting starts a new progress file, so results are never mixed
     version = hashlib.sha1(f"{ANSWER_PROMPT}|{MODELS}|{TOP_SESSIONS}|{EXACT_K}|{MESSAGE_CHARS}|{SESSION_CHARS}"
                            .encode()).hexdigest()[:8]
-    progress = folder / f"answers-{version}-{n}.jsonl"
+    progress = folder / f"answers-{version}-{'fresh-' if fresh else ''}{n}.jsonl"
     done = {}
     if progress.exists():
         done = {(r["question_id"], r["arm"]): r for r in map(json.loads, progress.read_text().splitlines())}
-    chosen, stopped, errors = sample(data, n), {}, []
-    for arm in arms:  # one arm after the other: the cheaper "exact" arm completes first
-        for i, x in enumerate(chosen, 1):
-            if (x["question_id"], arm) in done:
+    chosen, stopped, errors = (fresh_sample if fresh else sample)(data, n), {}, []
+    # alternate arms question by question, so a stopped run still compares them on the same questions
+    for i, x in enumerate(chosen, 1):
+        for arm in arms:
+            if (x["question_id"], arm) in done or arm in stopped:
                 continue
             try:
                 record = await run_question(x, arm, cache, embedder, models, summary_dir)
             except (Quota, openai_compat.BudgetExceeded) as exc:
                 stopped[arm] = str(exc)
                 print(f"STOPPED {arm}: {exc}", flush=True)
-                break
+                continue
             except Exception as exc:
                 errors.append({"question_id": x["question_id"], "arm": arm,
                                "error": f"{type(exc).__name__}: {str(exc)[:200]}"})
@@ -245,7 +263,7 @@ async def main(data_path, model_path, n=50, arms=("exact", "summary")):
         return {"n": len(sel), "accuracy": round(sum(r["correct"] for r in sel) / len(sel), 3)} if sel else {"n": 0}
 
     arm_reports = {}
-    for arm in ("exact", "summary"):
+    for arm in arms:
         rows = [done[(x["question_id"], arm)] for x in chosen if (x["question_id"], arm) in done]
         if not rows:
             continue
@@ -262,8 +280,7 @@ async def main(data_path, model_path, n=50, arms=("exact", "summary")):
             "by_type": {k: score(v) for k, v in sorted(groups.items())},
             "mean_memory_chars": round(sum(r["memory_chars"] for r in rows) / len(rows)),
         }
-    paired = [x["question_id"] for x in chosen
-              if (x["question_id"], "exact") in done and (x["question_id"], "summary") in done]
+    paired = [x["question_id"] for x in chosen if all((x["question_id"], a) in done for a in arms)]
     report = {
         "label": "LIVE, LongMemEval-S sample, own protocol and LLM judge - not an official score",
         "timestamp": datetime.now(timezone.utc).isoformat(), "models": MODELS, "requested": n,
@@ -271,17 +288,20 @@ async def main(data_path, model_path, n=50, arms=("exact", "summary")):
         "settings": {"top_sessions": TOP_SESSIONS, "exact_messages": EXACT_K, "message_chars_cap": MESSAGE_CHARS,
                      "session_chars_summarized": SESSION_CHARS},
         "arms": arm_reports,
-        "paired": {"n": len(paired), **{a: sum(done[(q, a)]["correct"] for q in paired) for a in ("exact", "summary")}},
+        "paired": {"n": len(paired), **{a: sum(done[(q, a)]["correct"] for q in paired) for a in arms}},
+        "arm_settings": {a: EXACT_ARMS.get(a) for a in arms}, "fresh_questions": fresh,
         "tokens_this_run": {k: m.budget.tokens for k, m in models.items()},
-        "per_question": [done[(x["question_id"], a)] for x in chosen for a in ("exact", "summary")
+        "per_question": [done[(x["question_id"], a)] for x in chosen for a in arms
                          if (x["question_id"], a) in done],
     }
-    dest = ROOT / "reports" / "benchmarks" / "longmemeval-s-answers-sample.json"
+    dest = ROOT / "reports" / "benchmarks" / f"longmemeval-s-answers-{'fresh' if fresh else 'sample'}.json"
     dest.write_text(json.dumps(report, indent=1))
     print(json.dumps({k: v for k, v in report.items() if k not in ("per_question", "answer_prompt")}, indent=1))
     return 0 if arm_reports else 1
 
 
 if __name__ == "__main__":
-    sys.exit(asyncio.run(main(sys.argv[1], sys.argv[2], int(sys.argv[3]) if len(sys.argv) > 3 else 50,
-                              tuple(sys.argv[4].split(",")) if len(sys.argv) > 4 else ("exact", "summary"))))
+    args = [a for a in sys.argv[1:] if a != "--fresh"]
+    sys.exit(asyncio.run(main(args[0], args[1], int(args[2]) if len(args) > 2 else 50,
+                              tuple(args[3].split(",")) if len(args) > 3 else ("exact", "summary"),
+                              fresh="--fresh" in sys.argv)))
