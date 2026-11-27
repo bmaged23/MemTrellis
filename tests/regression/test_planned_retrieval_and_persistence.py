@@ -71,6 +71,8 @@ def test_bad_planner_reply_falls_back_to_rules_and_rules_mode_never_calls_model(
     assert _get(_engine("nonsense"), "billing status")["decided_by"] == "rules"
     eng = _engine('{"facts": false, "summaries": false, "exact": true}', query_planner="rules")
     assert _get(eng, "billing status")["decided_by"] == "rules"
+    asked = _engine('{"facts": true, "summaries": false, "exact": false}', query_planner="llm")
+    assert _get(asked, "recap the billing work")["decided_by"] == "llm"
     with pytest.raises(ValueError):
         MemoryEngine(query_planner="magic")
 

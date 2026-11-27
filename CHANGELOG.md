@@ -15,6 +15,8 @@ All notable changes. Format: Keep a Changelog; versions follow SemVer once 1.0 s
 - M17 (optional, stdlib-only): OpenAI-compatible providers with enforced budget triplet, framework-neutral service and chat-history adapters in `agent_memory.integrations`.
 
 ### Changed
+- `query_planner="auto"` asks the model only when the phrase rules are unsure; `"llm"` asks nearly always.
+- Optional background indexing (`start_background_indexing`) keeps summarizing and embedding out of searches.
 - Retrieval is planned per query (facts / summaries / exact original messages), by the LLM when configured.
 - Episodes and embeddings are persisted and reloaded after a restart.
 - Level 2+ engines create, summarize and index episodes automatically (`close_episodes`, `auto_episodes=False` to disable).

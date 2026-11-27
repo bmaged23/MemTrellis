@@ -6,7 +6,7 @@ from typing import Optional
 
 from agent_memory.core.parsing import parse_json_object
 from agent_memory.core.protocols import GenerationRequest, LLMProvider
-from agent_memory.stm.retrieval_router import STMRetrievalBranch, STMRetrievalRouter
+from agent_memory.stm.retrieval_router import DEFAULT_RATIONALE, STMRetrievalBranch, STMRetrievalRouter
 
 logger = logging.getLogger(__name__)
 
@@ -47,14 +47,21 @@ class RetrievalPlan:
 
 class RetrievalPlanner:
     """
-    With an LLM, the model decides (one small request per query); greetings and explicit "verbatim"
-    requests are settled by rules without a request, and any model failure falls back to the rules.
-    Without an LLM, the phrase rules decide.
+    mode "auto" (default): phrase rules decide whenever they match; the model is asked only when they
+    are unsure (nothing matched). mode "llm": the model decides every query except greetings and
+    explicit "verbatim" requests. mode "rules": never call a model. Without a model, or when it fails,
+    the rules decide.
     """
 
-    def __init__(self, router: STMRetrievalRouter, llm_provider: Optional[LLMProvider] = None) -> None:
+    MODES = ("auto", "llm", "rules")
+
+    def __init__(self, router: STMRetrievalRouter, llm_provider: Optional[LLMProvider] = None,
+                 mode: str = "auto") -> None:
+        if mode not in self.MODES:
+            raise ValueError(f"query_planner must be one of {self.MODES}")
         self.router = router
         self.llm_provider = llm_provider
+        self.mode = mode
 
     def plan_with_rules(self, query: str) -> RetrievalPlan:
         branch, depth, rationale = self.router.route_query(query)
@@ -66,9 +73,16 @@ class RetrievalPlanner:
             decided_by="rules",
         )
 
+    def _needs_model(self, rules: RetrievalPlan) -> bool:
+        if self.llm_provider is None or self.mode == "rules":
+            return False
+        if self.mode == "llm":
+            return not (rules.exact or rules.branch == STMRetrievalBranch.NEITHER)
+        return rules.rationale == DEFAULT_RATIONALE
+
     async def plan(self, query: str) -> RetrievalPlan:
         by_rules = self.plan_with_rules(query)
-        if self.llm_provider is None or by_rules.exact or by_rules.branch == STMRetrievalBranch.NEITHER:
+        if not self._needs_model(by_rules):
             return by_rules
         try:
             result = await self.llm_provider.generate(

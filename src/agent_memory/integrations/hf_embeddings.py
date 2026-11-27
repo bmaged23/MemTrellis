@@ -7,6 +7,7 @@ so the core package stays dependency-free.
 
 import asyncio
 import math
+import threading
 from typing import Any, List, Optional
 
 from agent_memory.core.protocols import EmbeddingBatch, EmbeddingMetadata
@@ -34,6 +35,7 @@ class HuggingFaceEmbeddings:
             kwargs = {"dtype": getattr(torch, dtype or "float32")}
             model = SentenceTransformer(model_path, device=device, model_kwargs=kwargs)
         self._model = model
+        self._lock = threading.Lock()  # background indexing and queries may encode concurrently
 
     async def metadata(self) -> EmbeddingMetadata:
         return EmbeddingMetadata(model_name=self.model_path,
@@ -46,8 +48,9 @@ class HuggingFaceEmbeddings:
         return getter()
 
     def _encode(self, texts: List[str], prompt: str) -> List[List[float]]:
-        out = self._model.encode(texts, prompt=prompt, batch_size=self.batch_size, normalize_embeddings=True,
-                                 show_progress_bar=False)
+        with self._lock:
+            out = self._model.encode(texts, prompt=prompt, batch_size=self.batch_size, normalize_embeddings=True,
+                                     show_progress_bar=False)
         vectors = [[float(x) for x in row] for row in out]
         if any(not math.isfinite(x) for row in vectors for x in row):
             raise RuntimeError("embedding model produced NaN/inf values (try dtype='float32')")

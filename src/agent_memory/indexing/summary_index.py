@@ -43,11 +43,12 @@ class DualEpisodeIndex:
             batch = await self.embedding_provider.embed([episode.summary_text], purpose="index_summary")
         except Exception:
             return  # episode stays searchable lexically; a re-index can add its vector later
-        if batch.vectors:
+        if batch.vectors and self._episodes.get(episode.episode_id) is episode:  # not deleted meanwhile
             self._summary_vectors[episode.episode_id] = batch.vectors[0]
             if self.store is not None:
-                self.store.save_vector(episode.tenant_id, episode.episode_id, await self._model_name(),
-                                       batch.vectors[0])
+                model = await self._model_name()
+                if self._episodes.get(episode.episode_id) is episode:
+                    self.store.save_vector(episode.tenant_id, episode.episode_id, model, batch.vectors[0])
 
     def indexed_up_to(self, tenant_id: str, conversation_id: str) -> int:
         """First ledger ordinal of the conversation not yet covered by an episode."""

@@ -13,6 +13,9 @@ class STMRetrievalBranch(str, Enum):
     BOTH = "BOTH"
 
 
+DEFAULT_RATIONALE = "Broad task query; retrieving both active facts and recent episodic context"
+
+
 class STMRetrievalRouter:
     """Evaluates query intent to route across facts, summaries, and evidence fallback."""
 
@@ -69,5 +72,5 @@ class STMRetrievalRouter:
         return (
             STMRetrievalBranch.BOTH,
             "D2",
-            "Broad task query; retrieving both active facts and recent episodic context",
+            DEFAULT_RATIONALE,
         )

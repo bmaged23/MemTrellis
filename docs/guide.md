@@ -9,7 +9,7 @@ detects any out-of-band edit.
 
 ### Episodes (automatic at level 2+)
 New turns are grouped into episodes of about `episode_token_threshold` tokens (default 600), summarized and indexed
-the next time a search needs summaries. Call `await engine.close_episodes(tenant)` at the end of a session to index
+the next time a search needs summaries (or in the background, section 3). Call `await engine.close_episodes(tenant)` at the end of a session to index
 the partial tail. With `llm_provider` set, the LLM writes the summaries (**this spends tokens**); without it the
 summary is the source text. Disable with `auto_episodes=False`. Episodes are stored in the database.
 Delete through `DeletionPropagator` so that summaries quoting a deleted event are removed too; events remaining in a
@@ -31,9 +31,19 @@ Build `FactCandidate`s (your extractor, or `StructuredFactExtractor`) and call `
 | an overview, history or reasons | `episodes` (summaries of the top `top_k`) |
 | precise wording or details | `fallback_events`: up to `exact_k` **original messages** from those top episodes (plus matching recent ones), instead of the summaries |
 
-With `llm_provider` set the model decides (`query_planner="auto"`, one small request per query; greetings and explicit
-"verbatim" requests need none). Without a model, or with `query_planner="rules"`, phrase rules decide; they only
-recognize exact-text requests worded like the phrases in section 7, so a model planner is much better at it.
+Phrase rules decide whenever they match. With `llm_provider` set, the model is asked **only when the rules are unsure**
+(`query_planner="auto"`). `"llm"` asks the model for nearly every query (slower, spends more tokens, catches cases where
+a rule phrase matches but the user wants something else); `"rules"` never asks.
+
+**Background indexing** keeps summarizing and embedding out of the search path:
+```python
+engine.start_background_indexing()       # inside async code, same thread as ingest
+engine.ingest(...)                       # returns immediately; indexing follows
+await engine.wait_until_indexed()        # optional, e.g. in tests
+await engine.stop_background_indexing()  # on shutdown
+```
+It runs on your event loop, so it needs a long-running async application and providers that do not block the loop
+(the bundled adapters run their work in a thread). A search made before an episode is finished does not see its summary.
 With a file `db_path`, messages, episodes and embeddings are all saved and reused after a restart. Stored vectors are
 tied to the embedding model's name; changing models re-embeds.
 `await engine.build_context(...)` returns `(messages, manifest)`; the manifest lists what was included or omitted and why.

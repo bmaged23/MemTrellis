@@ -61,9 +61,7 @@ class MemoryEngine:
         self.fact_reconciler = FactReconciler()
         self.fact_extractor = StructuredFactExtractor(llm_provider=llm_provider or FakeLLMProvider())
         self.retrieval_router = STMRetrievalRouter(phrases=phrases)
-        if query_planner not in ("auto", "rules"):
-            raise ValueError("query_planner must be 'auto' or 'rules'")
-        self.planner = RetrievalPlanner(self.retrieval_router, llm_provider if query_planner == "auto" else None)
+        self.planner = RetrievalPlanner(self.retrieval_router, llm_provider, mode=query_planner)
         self.top_k = top_k
         self.exact_k = exact_k
         self.unified_context_builder = UnifiedSTMContextBuilder(
@@ -118,6 +116,25 @@ class MemoryEngine:
         if self.auto_episodes:
             self.auto_episodes.note(tenant_id, conversation_id)
         return committed_event
+
+    def start_background_indexing(self) -> None:
+        """
+        Summarizes and embeds episodes as messages arrive, so searches do not wait for it. Call from
+        async code; ingest on the same event-loop thread. Searches see an episode once it is finished
+        (exact-text retrieval still finds new messages by their words in the meantime).
+        """
+        if not self.auto_episodes:
+            raise RuntimeError("background indexing needs automatic episodes (level >= 2 or auto_episodes=True)")
+        self.auto_episodes.start()
+
+    async def wait_until_indexed(self) -> None:
+        if self.auto_episodes:
+            await self.auto_episodes.wait_idle()
+
+    async def stop_background_indexing(self) -> None:
+        """Finishes pending work, then stops the background task."""
+        if self.auto_episodes:
+            await self.auto_episodes.stop()
 
     async def close_episodes(
         self, tenant_id: str, conversation_id: Optional[str] = None, topic: Optional[str] = None
@@ -192,8 +209,8 @@ class MemoryEngine:
             facts = self.fact_store.get_active_facts(tenant_id, project_id=project_id)
 
         if plan.summaries or plan.exact:
-            if self.auto_episodes:
-                await self.auto_episodes.flush(tenant_id)  # index any full episodes before searching
+            if self.auto_episodes and not self.auto_episodes.running:
+                await self.auto_episodes.flush(tenant_id)  # no background indexer: index before searching
             scored = await self.dual_index.search_episodes(tenant_id, query, k=self.top_k)
             found = [ep for ep, _ in scored if not project_id or ep.project_id in (None, project_id)]
             if plan.exact:
@@ -260,6 +277,8 @@ class MemoryEngine:
         )
 
     def close(self) -> None:
+        if self.auto_episodes:
+            self.auto_episodes.cancel()
         self.event_store.close()
         self.fact_store.close()
         self.episode_store.close()
