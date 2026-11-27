@@ -5,6 +5,7 @@ from typing import Any, Dict, List, Optional, Tuple
 from agent_memory.core.budget import ContextManifest, TokenBudgetConfig
 from agent_memory.core.models import Episode, Event, Fact
 from agent_memory.core.protocols import TokenCounter
+from agent_memory.stm.context import group_atomic_blocks
 
 
 class UnifiedSTMContextBuilder:
@@ -118,19 +119,25 @@ class UnifiedSTMContextBuilder:
                 remaining_budget -= fb_tokens
                 manifest.included_event_ids.extend([e.event_id for e in fallback_events])
 
-        # 4. Inject recent conversation turns
-        if recent_events and remaining_budget > 0:
-            for e in recent_events:
-                msg = {"role": e.role, "content": e.content or ""}
-                msg_tokens = self.token_counter.count_messages([msg], model=model)
-                if msg_tokens <= remaining_budget:
-                    final_messages.append(msg)
-                    manifest.history_tokens += msg_tokens
-                    manifest.used_tokens += msg_tokens
-                    remaining_budget -= msg_tokens
-                    manifest.included_event_ids.append(e.event_id)
-                else:
+        # 4. Inject recent conversation turns: newest first until the budget is full, shown oldest first.
+        #    A tool call and its outputs are one unit, and the window stays contiguous.
+        selected: List[List[Dict[str, str]]] = []
+        full = False
+        for block in reversed(group_atomic_blocks(recent_events)):
+            msgs = [{"role": e.role, "content": e.content or ""} for e in block]
+            tokens = self.token_counter.count_messages(msgs, model=model)
+            full = full or tokens > remaining_budget
+            if full:
+                for e in block:
                     manifest.omitted_event_ids.append(e.event_id)
                     manifest.omission_reasons[e.event_id] = "recent_history_budget_overflow"
+                continue
+            selected.append(msgs)
+            manifest.history_tokens += tokens
+            manifest.used_tokens += tokens
+            remaining_budget -= tokens
+            manifest.included_event_ids.extend(e.event_id for e in block)
+        for msgs in reversed(selected):
+            final_messages.extend(msgs)
 
         return final_messages, manifest

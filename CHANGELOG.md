@@ -21,6 +21,8 @@ All notable changes. Format: Keep a Changelog; versions follow SemVer once 1.0 s
   embedder degrades to lexical search. `MemoryEngine(llm_provider=...)` accepts any `LLMProvider`.
 
 ### Fixed
+- `build_context` used the oldest 100 messages of a long conversation, and dropped the newest ones when over budget.
+  It now keeps the newest contiguous turns. `ChatMessageHistory.clear` removes histories of any length.
 - Two tenants storing the same fact, episode or idempotency key no longer collide.
 - A delete request from one tenant could remove another tenant's entry from the search index.
 - Deleting an event now also removes episode summaries that cite it.

@@ -52,10 +52,14 @@ class ChatMessageHistory:
 
     @property
     def messages(self) -> List[Dict[str, str]]:
-        events = self.engine.event_store.replay_events(self.tenant_id, self.conversation_id, limit=10_000)
+        events = self.engine.event_store.recent_events(self.tenant_id, self.conversation_id, limit=10_000)
         return [{"role": e.role, "content": e.content or ""} for e in events]
 
     def clear(self) -> None:
         propagator = DeletionPropagator(event_store=self.engine.event_store, dual_index=self.engine.dual_index)
-        for e in self.engine.event_store.replay_events(self.tenant_id, self.conversation_id, limit=10_000):
-            propagator.delete(e.event_id, self.tenant_id)
+        while True:  # page until nothing is left; tombstoned events drop out of the next page
+            page = self.engine.event_store.replay_events(self.tenant_id, self.conversation_id, limit=1_000)
+            if not page:
+                break
+            for e in page:
+                propagator.delete(e.event_id, self.tenant_id)

@@ -196,6 +196,23 @@ class SQLiteEventStore:
         )
         return [self._row_to_event(r) for r in cur.fetchall()]
 
+    def recent_events(self, tenant_id: str, conversation_id: str, limit: int = 500) -> List[Event]:
+        """The newest `limit` live events of a conversation, returned oldest first."""
+        cur = self._conn.execute(
+            """
+            SELECT * FROM events
+            WHERE tenant_id = ? AND conversation_id = ? AND is_tombstoned = 0
+            ORDER BY ordinal DESC
+            LIMIT ?
+            """,
+            (tenant_id, conversation_id, limit),
+        )
+        events = [self._row_to_event(r) for r in reversed(cur.fetchall())]
+        if len(events) == limit:  # truncated window: drop tool outputs whose call fell outside it
+            while events and events[0].role == "tool":
+                events.pop(0)
+        return events
+
     def verify_integrity(self, tenant_id: str, conversation_id: str, page_size: int = 1000) -> bool:
         """Verifies hash chain integrity and ordinal contiguity across the whole conversation."""
         expected_prev = "sha256:0"

@@ -211,7 +211,7 @@ class MemoryEngine:
         project_id: Optional[str] = None,
     ) -> Tuple[List[Dict[str, str]], ContextManifest]:
         """Compiles an audited, token-bounded context for the LLM using routed retrieval."""
-        recent_events = self.event_store.replay_events(tenant_id=tenant_id, conversation_id=conversation_id)
+        recent_events = self.event_store.recent_events(tenant_id, conversation_id)
 
         retrieval = (
             await self.retrieve(tenant_id, query, project_id=project_id)

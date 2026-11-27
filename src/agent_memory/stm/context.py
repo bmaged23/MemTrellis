@@ -7,6 +7,27 @@ from agent_memory.core.models import Event
 from agent_memory.core.protocols import TokenCounter
 
 
+def group_atomic_blocks(events: List[Event]) -> List[List[Event]]:
+    """Groups events into atomic blocks so tool-call pairs and atomic turns are never split."""
+    blocks: List[List[Event]] = []
+    i = 0
+    n = len(events)
+    while i < n:
+        curr = events[i]
+        # If an assistant triggers a tool, include following tool response(s) in same atomic unit
+        if curr.role == "assistant" and i + 1 < n and events[i + 1].role == "tool":
+            unit = [curr]
+            i += 1
+            while i < n and events[i].role == "tool":
+                unit.append(events[i])
+                i += 1
+            blocks.append(unit)
+        else:
+            blocks.append([curr])
+            i += 1
+    return blocks
+
+
 class STMContextBuilder:
     """Builds bounded context for prompts with deterministic trimming and atomic turn guarantees."""
 
@@ -70,7 +91,7 @@ class STMContextBuilder:
             filtered_events = [e for e in events if e.ordinal >= checkpoint_ordinal]
 
         # Partition events into atomic units (preserving assistant tool_calls + tool outputs)
-        atomic_blocks = self._group_into_atomic_blocks(filtered_events)
+        atomic_blocks = group_atomic_blocks(filtered_events)
 
         available_history_budget = max(
             0,
@@ -109,23 +130,3 @@ class STMContextBuilder:
         manifest.history_tokens = accumulated_tokens
         manifest.used_tokens += accumulated_tokens
         return final_messages, manifest
-
-    def _group_into_atomic_blocks(self, events: List[Event]) -> List[List[Event]]:
-        """Groups events into atomic blocks so tool-call pairs and atomic turns are never split."""
-        blocks: List[List[Event]] = []
-        i = 0
-        n = len(events)
-        while i < n:
-            curr = events[i]
-            # If an assistant triggers a tool, include following tool response(s) in same atomic unit
-            if curr.role == "assistant" and i + 1 < n and events[i + 1].role == "tool":
-                unit = [curr]
-                i += 1
-                while i < n and events[i].role == "tool":
-                    unit.append(events[i])
-                    i += 1
-                blocks.append(unit)
-            else:
-                blocks.append([curr])
-                i += 1
-        return blocks
