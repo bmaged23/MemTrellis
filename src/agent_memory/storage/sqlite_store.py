@@ -14,6 +14,8 @@ class SQLiteEventStore:
         self.db_path = db_path
         self._conn = sqlite3.connect(db_path, check_same_thread=False)
         self._conn.row_factory = sqlite3.Row
+        # SQLite lower() only handles ASCII; casefold() matches case-insensitively in any script
+        self._conn.create_function("casefold", 1, lambda s: (s or "").casefold(), deterministic=True)
         self._init_db()
 
     def _init_db(self) -> None:
@@ -217,13 +219,20 @@ class SQLiteEventStore:
         """Newest live events of a tenant containing any of the tokens."""
         if not tokens:
             return []
-        clause = " OR ".join("instr(lower(content), ?) > 0" for _ in tokens)
+        clause = " OR ".join("instr(casefold(content), ?) > 0" for _ in tokens)
         cur = self._conn.execute(
             f"SELECT * FROM events WHERE tenant_id = ? AND is_tombstoned = 0 AND ({clause}) "
             "ORDER BY created_at DESC, ordinal DESC LIMIT ?",
-            [tenant_id] + [t.lower() for t in tokens] + [limit],
+            [tenant_id] + [t.casefold() for t in tokens] + [limit],
         )
         return [self._row_to_event(r) for r in cur.fetchall()]
+
+    def has_other_project(self, tenant_id: str, conversation_id: str, project_id: str) -> bool:
+        row = self._conn.execute(
+            "SELECT 1 FROM events WHERE tenant_id = ? AND conversation_id = ? AND COALESCE(project_id, '') != ? LIMIT 1",
+            (tenant_id, conversation_id, project_id),
+        ).fetchone()
+        return row is not None
 
     def verify_integrity(self, tenant_id: str, conversation_id: str, page_size: int = 1000) -> bool:
         """Verifies hash chain integrity and ordinal contiguity across the whole conversation."""

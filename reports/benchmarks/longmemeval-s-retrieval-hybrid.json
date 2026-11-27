@@ -10,8 +10,8 @@
  "dtype": "float32",
  "model": "Qwen3-Embedding-0.6B",
  "peak_gpu_memory_mb": 2350,
- "embedding_seconds": 13,
- "timestamp": "2026-11-27T18:33:36.112280+00:00",
+ "embedding_seconds": 12,
+ "timestamp": "2026-11-27T23:07:52.095860+00:00",
  "overall": {
   "bm25": {
    "n": 470,

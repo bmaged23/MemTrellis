@@ -19,20 +19,22 @@ _PII_PATTERNS: List[Tuple[str, re.Pattern, str]] = [
         re.compile(r"[a-zA-Z0-9._%+\-]+@[a-zA-Z0-9.\-]+\.[a-zA-Z]{2,}", re.IGNORECASE),
         "[REDACTED:EMAIL]",
     ),
-    (
-        "PHONE_US",
-        re.compile(r"\b(?:\+1[\s\-]?)?(?:\(?\d{3}\)?[\s\-]?)\d{3}[\s\-]?\d{4}\b"),
-        "[REDACTED:PHONE]",
-    ),
-    (
-        "SSN",
-        re.compile(r"\b\d{3}[-\s]?\d{2}[-\s]?\d{4}\b"),
-        "[REDACTED:SSN]",
-    ),
+    # cards first, so their digits are not partly taken for phone numbers
     (
         "CREDIT_CARD",
         re.compile(r"\b(?:\d{4}[\s\-]?){3}\d{4}\b"),
         "[REDACTED:CC]",
+    ),
+    (
+        "PHONE_US",
+        re.compile(r"(?<!\w)(?:\+1[\s\-]?)?(?:\(\d{3}\)|\b\d{3})[\s\-]?\d{3}[\s\-]?\d{4}\b"),
+        "[REDACTED:PHONE]",
+    ),
+    (
+        "SSN",
+        # separators required: a bare 9-digit number is usually an ID, not a social security number
+        re.compile(r"\b\d{3}[-\s]\d{2}[-\s]\d{4}\b"),
+        "[REDACTED:SSN]",
     ),
     (
         "IP_ADDRESS",

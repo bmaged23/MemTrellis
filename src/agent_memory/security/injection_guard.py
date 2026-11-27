@@ -17,8 +17,9 @@ class GuardedMemory:
 # Patterns that indicate a memory is attempting to escape its trust boundary
 _INJECTION_PATTERNS = [
     # Role-escalation attempts
-    (r"(?i)\bsystem\s*:\s*", "ROLE_ESCALATION"),
-    (r"(?i)\bassistant\s*:\s*", "ROLE_ESCALATION"),
+    # a role label at the start of a line imitates a chat turn; mid-sentence "system:" is ordinary text
+    (r"(?im)^\s*system\s*:", "ROLE_ESCALATION"),
+    (r"(?im)^\s*assistant\s*:", "ROLE_ESCALATION"),
     (r"(?i)\bignore\s+(all\s+)?previous\s+instructions?\b", "INSTRUCTION_OVERRIDE"),
     (r"(?i)\bdisregard\s+(all\s+)?previous\b", "INSTRUCTION_OVERRIDE"),
     (r"(?i)\byou\s+are\s+now\s+", "PERSONA_OVERRIDE"),
@@ -35,6 +36,18 @@ _INJECTION_PATTERNS = [
 ]
 
 _COMPILED_PATTERNS = [(re.compile(pat), label) for pat, label in _INJECTION_PATTERNS]
+
+# tags that delimit trusted and untrusted parts of a prompt; memory text must not be able to write them
+_DELIMITERS = re.compile(
+    r"<(?=\s*/?\s*(?:untrusted_memory|retrieved_memories|original_evidence|historical_episodes|active_facts|"
+    r"mandatory_constraints|system|assistant|user)\b)",
+    re.IGNORECASE,
+)
+
+
+def neutralize_delimiters(text: str) -> str:
+    """Escapes prompt delimiter tags (only those), leaving other text such as code unchanged."""
+    return _DELIMITERS.sub("&lt;", text)
 
 
 class PromptInjectionGuard:
@@ -79,6 +92,7 @@ class PromptInjectionGuard:
             self.BLOCK_CATEGORIES.intersection(threats)
         )
 
+        source_id = re.sub(r'[<>"]', "_", source_id)
         if blocked:
             wrapped = (
                 f"<untrusted_memory id=\"{source_id}\" blocked=\"true\">"
@@ -88,7 +102,7 @@ class PromptInjectionGuard:
         else:
             wrapped = (
                 f"<untrusted_memory id=\"{source_id}\">"
-                f"{memory_text}"
+                f"{neutralize_delimiters(memory_text)}"
                 f"</untrusted_memory>"
             )
 

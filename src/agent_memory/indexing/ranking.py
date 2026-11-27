@@ -1,15 +1,16 @@
 """Model-free BM25 keyword scoring and reciprocal rank fusion."""
 
 import math
-import re
 from collections import Counter
 from functools import lru_cache
 from typing import Dict, Hashable, List
 
+from agent_memory.core.text import tokenize
+
 
 @lru_cache(maxsize=50_000)
 def _term_counts(text: str) -> Counter:
-    return Counter(re.findall(r"\w+", text.lower()))
+    return Counter(tokenize(text))
 
 
 def bm25_scores(query: str, docs: Dict[Hashable, str], k1: float = 1.5, b: float = 0.75) -> Dict[Hashable, float]:

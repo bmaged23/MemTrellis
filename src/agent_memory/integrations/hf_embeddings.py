@@ -1,7 +1,8 @@
 """Local Hugging Face embedding provider (optional extra: ``pip install memtrellis[hf]``).
 
-Tested with Qwen/Qwen3-Embedding-0.6B. That model expects a one-sentence instruction on QUERIES only,
-which is applied when ``purpose == "search_query"``. torch / sentence-transformers are imported lazily,
+Works with any sentence-transformers model. Tested with Qwen/Qwen3-Embedding-0.6B, which expects a
+one-sentence instruction on QUERIES only; it is added automatically for that family (``query_prefix`` sets
+any other model's). torch / sentence-transformers are imported lazily,
 so the core package stays dependency-free.
 """
 
@@ -20,9 +21,12 @@ class HuggingFaceEmbeddings:
     """Implements the ``EmbeddingProvider`` protocol with a locally loaded sentence-transformers model."""
 
     def __init__(self, model_path: str = DEFAULT_MODEL, device: Optional[str] = None, dtype: Optional[str] = None,
-                 batch_size: int = 8, query_prefix: str = QWEN_QUERY_PREFIX, model: Any = None) -> None:
+                 batch_size: int = 8, query_prefix: Optional[str] = None, model: Any = None) -> None:
         self.model_path = model_path
         self.batch_size = batch_size
+        # None: use Qwen's instruction for Qwen3 embedding models and no prefix for anything else
+        if query_prefix is None:
+            query_prefix = QWEN_QUERY_PREFIX if "qwen3-embedding" in model_path.lower() else ""
         self.query_prefix = query_prefix
         if model is None:
             try:

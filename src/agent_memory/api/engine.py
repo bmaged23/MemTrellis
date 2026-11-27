@@ -5,15 +5,20 @@ import re
 from typing import Any, Dict, List, Optional, Tuple
 import uuid
 
+from agent_memory.api.session import MemorySession
 from agent_memory.consolidation.facts import FactReconciler, FactReconciliationOp
 from agent_memory.core.budget import ContextManifest, TokenBudgetConfig
 from agent_memory.core.clock import SystemClock
 from agent_memory.core.models import Episode, Event, Fact
 from agent_memory.core.phrases import RoutingPhrases
+from agent_memory.core.text import HeuristicTokenCounter, tokenize
 from agent_memory.core.protocols import Clock, EmbeddingProvider, LLMProvider, TokenCounter
 from agent_memory.indexing.summary_index import DualEpisodeIndex
 from agent_memory.retrieval.context_builder import UnifiedSTMContextBuilder
 from agent_memory.retrieval.planner import RetrievalPlanner
+from agent_memory.security.injection_guard import PromptInjectionGuard
+from agent_memory.security.pii_redactor import PIIRedactor
+from agent_memory.security.redacting_providers import RedactingEmbeddings, RedactingLLM
 from agent_memory.storage.episode_store import SQLiteEpisodeStore
 from agent_memory.storage.fact_store import SQLiteFactStore
 from agent_memory.storage.sqlite_store import SQLiteEventStore
@@ -23,7 +28,7 @@ from agent_memory.stm.fact_extractor import FactCandidate, StructuredFactExtract
 from agent_memory.stm.fact_router import FactIndexingAction, FactIndexingRouter
 from agent_memory.stm.retrieval_router import STMRetrievalBranch, STMRetrievalRouter
 from agent_memory.stm.summarizer import EpisodeSummarizer
-from agent_memory.testing.fakes import FakeLLMProvider, FakeTokenCounter
+from agent_memory.testing.fakes import FakeLLMProvider
 
 
 class MemoryEngine:
@@ -46,10 +51,23 @@ class MemoryEngine:
         exact_k: int = 10,
         exact_episodes: int = 5,
         user_message_bonus: float = 0.05,
+        block_injections: bool = False,
+        redact_pii: Optional[str] = None,
+        redactor: Optional[PIIRedactor] = None,
+        guard: Optional[PromptInjectionGuard] = None,
     ) -> None:
+        if redact_pii not in (None, "prompt", "ingest"):
+            raise ValueError("redact_pii must be None, 'prompt' or 'ingest'")
+        # "prompt": originals are stored, redacted before reaching any model. "ingest": never stored at all.
+        self.redact_pii = redact_pii
+        self.redactor = (redactor or PIIRedactor()) if redact_pii else None
+        if redact_pii:
+            llm_provider = RedactingLLM(llm_provider, self.redactor) if llm_provider else None
+            embedding_provider = (RedactingEmbeddings(embedding_provider, self.redactor)
+                                  if embedding_provider else None)
         self.level = level
         self.clock = clock or SystemClock()
-        self.token_counter = token_counter or FakeTokenCounter()
+        self.token_counter = token_counter or HeuristicTokenCounter()
         self.budget_config = budget_config or TokenBudgetConfig()
         self.embedding_provider = embedding_provider  # optional: None -> lexical-only search
 
@@ -73,6 +91,8 @@ class MemoryEngine:
         self.unified_context_builder = UnifiedSTMContextBuilder(
             token_counter=self.token_counter,
             budget_config=self.budget_config,
+            guard=guard or PromptInjectionGuard(block_on_threat=block_injections),
+            redactor=self.redactor,
         )
 
         # Episodes (L2+) are created automatically; with no llm_provider the summary is the source text.
@@ -101,6 +121,10 @@ class MemoryEngine:
         created_at: Optional[str] = None,
     ) -> Event:
         """Ingests a conversational turn, indexes raw event, and triggers fact evaluation."""
+        self._require_tenant(tenant_id)
+        if self.redact_pii == "ingest":
+            content = self.redactor.redact(content).redacted_text
+            metadata = self.redactor.redact_dict(metadata) if metadata else metadata
         now_str = created_at or self.clock.now_utc().isoformat()  # pass created_at when importing history
         uid = uuid.uuid4().hex[:10]
         event_id = f"evt_{tenant_id}_{conversation_id}_{idempotency_key or uid}"
@@ -151,6 +175,15 @@ class MemoryEngine:
             return []
         return await self.auto_episodes.flush(tenant_id, conversation_id, force=True, topic=topic)
 
+    def session(self, tenant_id: str, user_id: str, project_id: Optional[str] = None) -> MemorySession:
+        """A handle locked to one tenant (and project) to hand to request handlers or agents."""
+        return MemorySession(self, tenant_id, user_id, project_id=project_id)
+
+    @staticmethod
+    def _require_tenant(tenant_id: str) -> None:
+        if not tenant_id or not tenant_id.strip():
+            raise ValueError("tenant_id is required")
+
     def commit_fact_candidate(
         self,
         tenant_id: str,
@@ -160,6 +193,9 @@ class MemoryEngine:
         conversation_id: Optional[str] = None,
     ) -> Fact:
         """Reconciles and commits a structured fact candidate."""
+        self._require_tenant(tenant_id)
+        if self.redact_pii == "ingest":
+            candidate = dataclasses.replace(candidate, value_json=self.redactor.redact_dict(candidate.value_json))
         active = self.fact_store.get_active_facts(tenant_id, project_id=project_id)
         now_str = self.clock.now_utc().isoformat()
         res = self.fact_reconciler.reconcile_candidate(
@@ -205,6 +241,7 @@ class MemoryEngine:
         current facts; and either episode summaries, or (for exact answers) the original messages behind
         the top episodes, returned as `fallback_events` in conversation order.
         """
+        self._require_tenant(tenant_id)
         plan = await self.planner.plan(query)
 
         facts: List[Fact] = []
@@ -248,7 +285,8 @@ class MemoryEngine:
                 event = self.event_store.get_event(tenant_id, evidence.get("event_id", ""))
                 if event:  # deleted events are never returned
                     candidates[event.event_id] = event
-        tokens = [t for t in re.findall(r"\w+", query) if len(t) > 3]
+        # skip very short words; two-character terms are meaningful in unspaced scripts
+        tokens = [t for t in dict.fromkeys(tokenize(query)) if len(t) > 3 or (len(t) > 1 and not t.isascii())]
         for event in self.event_store.search_text(tenant_id, tokens):
             candidates.setdefault(event.event_id, event)
         pool = [e for e in candidates.values() if not project_id or e.project_id in (None, project_id)]
@@ -268,6 +306,7 @@ class MemoryEngine:
         project_id: Optional[str] = None,
     ) -> Tuple[List[Dict[str, str]], ContextManifest]:
         """Compiles an audited, token-bounded context for the LLM using routed retrieval."""
+        self._require_tenant(tenant_id)
         recent_events = self.event_store.recent_events(tenant_id, conversation_id)
 
         retrieval = (

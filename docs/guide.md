@@ -75,7 +75,27 @@ adds injection patterns; the built-in ones only catch the listed phrasings, so e
 The rule-based extraction fallback and pronoun rewriting are not configurable yet. Changing the embedding model
 affects search ranking only, not any of these.
 
-## 8. Embeddings are optional
+## 8. Security
+- **Retrieved memory is data:** it is sent as a user-role message marked untrusted, with prompt delimiter tags
+  escaped. This applies in every language. Suspected injections are listed in `manifest.flagged_memory_ids`;
+  `block_injections=True` withholds them. The built-in patterns recognize only certain English phrasings and chat
+  markup, so they are a signal, **not** a complete defense; add yours with `guard=PromptInjectionGuard(extra_patterns=...)`.
+- **Personal data:** `redact_pii="prompt"` stores originals but redacts what reaches any model;
+  `"ingest"` never stores it (irreversible). Built-in patterns: e-mail, card, IPv4, and US-format phone and social
+  security numbers. Add your country's formats with `redactor=PIIRedactor(extra_patterns=[(name, regex, replacement)])`.
+  Redaction also hides data you may want to recall (such as IP addresses), so it is off by default.
+- **Scopes:** hand request handlers or agents `engine.session(tenant, user, project)`; it cannot address any other
+  scope, and `session.delete_event` also removes summaries and facts derived from the message. Authenticating users and
+  choosing their scope is your application's job. Per-agent private memory is not implemented.
+
+## 9. Your language, model and domain
+Storage, search, budgets and memory wrapping work with any text; scripts without spaces are matched by character
+pairs. Plug in any `LLMProvider`, `EmbeddingProvider` or `TokenCounter` (the default counter is an estimate). For
+non-English users: pick an embedding model that covers their language, extend the router phrases (section 7) or use
+`query_planner="llm"`, and extend the security patterns. Retrieval quality has been measured on English benchmarks only
+partially representative of real use; measure on your own data.
+
+## 10. Embeddings are optional
 - **No embedding provider (the default):** episode search uses BM25 keyword ranking. No model, no network.
 - **With a provider:** episode summaries and queries are embedded and ranked by cosine similarity.
 - **If the provider fails** (outage, 429, timeout): indexing keeps the episode (lexically searchable) and queries
@@ -87,7 +107,7 @@ affects search ranking only, not any of these.
 from agent_memory.integrations.hf_embeddings import HuggingFaceEmbeddings   # pip install '.[hf]'
 engine = MemoryEngine(embedding_provider=HuggingFaceEmbeddings())
 ```
-Measured with `scripts/eval_retrieval.py` on a **small hand-written set** (20 documents, 24 answerable and 6
+Measured on English test data with `scripts/eval_retrieval.py` on a **small hand-written set** (20 documents, 24 answerable and 6
 unanswerable queries; not a public benchmark), GTX 1660 Ti, float32, about 2.3 GB peak GPU memory:
 
 | Search | Recall@1 | Recall@3 | MRR |

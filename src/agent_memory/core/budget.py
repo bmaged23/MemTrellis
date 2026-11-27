@@ -39,3 +39,4 @@ class ContextManifest:
     included_event_ids: List[str] = field(default_factory=list)
     omitted_event_ids: List[str] = field(default_factory=list)
     omission_reasons: Dict[str, str] = field(default_factory=dict)
+    flagged_memory_ids: Dict[str, List[str]] = field(default_factory=dict)  # suspected prompt injection

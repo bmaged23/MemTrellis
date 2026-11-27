@@ -154,6 +154,14 @@ class SQLiteFactStore:
         ).fetchone()
         return self._row_to_fact(row) if row else None
 
+    def facts_citing(self, tenant_id: str, event_id: str) -> List[str]:
+        """IDs of live facts whose evidence includes the event."""
+        rows = self._conn.execute(
+            "SELECT fact_id, source_event_ids_json FROM facts WHERE tenant_id = ? AND lifecycle != 'tombstoned'",
+            (tenant_id,),
+        ).fetchall()
+        return [r[0] for r in rows if event_id in json.loads(r[1])]
+
     def get_superseding_chain(self, fact_id: str) -> List[str]:
         """Returns fact_id plus every revision linked to it through supersedes_id (both directions)."""
         chain: List[str] = [fact_id]

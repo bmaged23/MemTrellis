@@ -15,6 +15,9 @@ All notable changes. Format: Keep a Changelog; versions follow SemVer once 1.0 s
 - M17 (optional, stdlib-only): OpenAI-compatible providers with enforced budget triplet, framework-neutral service and chat-history adapters in `agent_memory.integrations`.
 
 ### Changed
+- Retrieved memory is sent as an untrusted user-role message (never as a system instruction); optional PII redaction,
+  injection blocking, and scoped `engine.session(...)` handles.
+- The Qwen query instruction is applied only to Qwen3 embedding models.
 - Exact-text retrieval now returns up to 10 messages from the top 5 episodes (was 5 from 3) and prefers user messages
   slightly (`exact_k`, `exact_episodes`, `user_message_bonus`).
 - Model-free search is now BM25 (replaces word overlap). Optional hybrid BM25 + embedding ordering, off by default.
@@ -28,6 +31,10 @@ All notable changes. Format: Keep a Changelog; versions follow SemVer once 1.0 s
   embedder degrades to lexical search. `MemoryEngine(llm_provider=...)` accepts any `LLMProvider`.
 
 ### Fixed
+- Text in scripts without spaces counted as ~1 token and matched nothing in keyword search; non-ASCII text was matched
+  case-sensitively.
+- The injection guard could be escaped by writing its closing tag, and blocked ordinary text containing "system:".
+- Nine-digit IDs were redacted as social security numbers.
 - The engine stamped every message with a fixed test date; it now uses the real UTC clock (`ingest(created_at=...)` for
   imported history). Retrieved original messages show their date and speaker.
 - `build_context` used the oldest 100 messages of a long conversation, and dropped the newest ones when over budget.
