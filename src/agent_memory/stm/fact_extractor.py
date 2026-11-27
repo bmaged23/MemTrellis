@@ -2,11 +2,31 @@
 
 from dataclasses import dataclass, field
 import json
+import logging
 import re
 from typing import Any, Dict, List, Optional
 
 from agent_memory.core.models import Event, Fact
 from agent_memory.core.protocols import GenerationRequest, LLMProvider
+
+logger = logging.getLogger(__name__)
+
+
+def parse_json_object(text: str) -> Dict[str, Any]:
+    """
+    Parses the JSON object in a model reply. Real models often wrap it in a Markdown code fence,
+    prose, or a <think> block, so everything around the first decodable object with 'facts' is ignored.
+    """
+    cleaned = re.sub(r"<think>.*?</think>", "", text or "", flags=re.DOTALL)
+    decoder = json.JSONDecoder()
+    for match in re.finditer(r"\{", cleaned):
+        try:
+            obj, _ = decoder.raw_decode(cleaned, match.start())
+        except json.JSONDecodeError:
+            continue
+        if isinstance(obj, dict) and isinstance(obj.get("facts"), list):
+            return obj
+    raise ValueError("model reply contains no JSON object with a 'facts' list")
 
 
 @dataclass
@@ -80,7 +100,7 @@ class StructuredFactExtractor:
 
         try:
             res = await self.llm_provider.generate(request)
-            parsed = json.loads(res.content)
+            parsed = parse_json_object(res.content)
             candidates: List[FactCandidate] = []
             for item in parsed.get("facts", []):
                 norm_entity = self.normalize_key(item.get("entity", ""))
@@ -101,8 +121,9 @@ class StructuredFactExtractor:
                     )
                 )
             return candidates
-        except Exception:
-            # Deterministic rule-based fallback if parsing or provider fails
+        except Exception as exc:
+            # Deterministic rule-based fallback if parsing or provider fails - never silently
+            logger.warning("LLM fact extraction failed (%s: %s); using rule-based fallback", type(exc).__name__, exc)
             return self._extract_rule_fallback(events)
 
     def normalize_key(self, raw_key: str) -> str:

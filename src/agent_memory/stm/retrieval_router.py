@@ -3,6 +3,8 @@
 from enum import Enum
 from typing import Optional, Tuple
 
+from agent_memory.core.phrases import RoutingPhrases, starts_with_phrase
+
 
 class STMRetrievalBranch(str, Enum):
     NEITHER = "NEITHER"
@@ -14,6 +16,9 @@ class STMRetrievalBranch(str, Enum):
 class STMRetrievalRouter:
     """Evaluates query intent to route across facts, summaries, and evidence fallback."""
 
+    def __init__(self, phrases: Optional[RoutingPhrases] = None) -> None:
+        self.phrases = phrases or RoutingPhrases()
+
     def route_query(self, query: str) -> Tuple[STMRetrievalBranch, str, str]:
         """
         Determines the retrieval branch, depth ('D1', 'D2', 'D3'), and rationale.
@@ -21,8 +26,7 @@ class STMRetrievalRouter:
         q = query.strip().lower()
 
         # 1. Unrelated general questions / greetings -> NEITHER (D1)
-        general_markers = ["hello", "hi", "how are you", "who are you", "what is 2+2", "write a poem"]
-        if any(q.startswith(m) or q == m for m in general_markers):
+        if any(starts_with_phrase(q, m) for m in self.phrases.greetings):
             return (
                 STMRetrievalBranch.NEITHER,
                 "D1",
@@ -30,8 +34,7 @@ class STMRetrievalRouter:
             )
 
         # 2. Exact quote or verbatim detail -> BOTH or FACTS + Depth D3
-        exact_markers = ["what exactly did i say", "exact quote", "exact code", "verbatim", "exact error"]
-        if any(m in q for m in exact_markers):
+        if any(m in q for m in self.phrases.exact):
             return (
                 STMRetrievalBranch.FACTS_ONLY,
                 "D3",
@@ -39,8 +42,7 @@ class STMRetrievalRouter:
             )
 
         # 3. Decision rationale -> BOTH (D2)
-        rationale_markers = ["why did we", "reason for", "how did we decide", "what was the rationale"]
-        if any(m in q for m in rationale_markers):
+        if any(m in q for m in self.phrases.rationale):
             return (
                 STMRetrievalBranch.BOTH,
                 "D2",
@@ -48,8 +50,7 @@ class STMRetrievalRouter:
             )
 
         # 4. Timeline or recap -> SUMMARIES_ONLY (D2)
-        recap_markers = ["recap", "summarize", "timeline", "what did we do", "what happened"]
-        if any(m in q for m in recap_markers):
+        if any(m in q for m in self.phrases.recap):
             return (
                 STMRetrievalBranch.SUMMARIES_ONLY,
                 "D2",
@@ -57,8 +58,7 @@ class STMRetrievalRouter:
             )
 
         # 5. Current setting / active constraint -> FACTS_ONLY (D1)
-        setting_markers = ["what is the current", "which database", "what setting", "active constraint", "configuration"]
-        if any(m in q for m in setting_markers):
+        if any(m in q for m in self.phrases.setting):
             return (
                 STMRetrievalBranch.FACTS_ONLY,
                 "D1",

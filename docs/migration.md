@@ -1,0 +1,10 @@
+# Migration and rollback
+
+Pre-1.0: no stable-API promise. The SQLite schema has no migration tool yet; `events` rows carry `schema_version`
+(currently 1) and are never rewritten.
+
+- **Upgrade:** take `backup_database`, install the new version, run `python -m agent_memory smoke`, then
+  `verify_integrity` on your conversations.
+- **Rollback:** reinstall the previous version and restore the backup (changes made after it are lost; see the
+  operator playbook on re-applying deletions).
+- **Embedding model change:** use `EmbeddingMigrationEngine` (parallel index, parity check, cutover); the ledger is untouched.

@@ -180,6 +180,30 @@ class LTMStore:
             c2 = self._conn.execute(f"UPDATE ltm_episodes SET is_deleted = 1 WHERE {where_clause}", params)
             return c1.rowcount + c2.rowcount
 
+    def delete(self, memory_id: str, tenant_id: str) -> bool:
+        """Tombstones a single durable fact or episode by ID."""
+        with self._conn:
+            c1 = self._conn.execute(
+                "UPDATE ltm_facts SET is_deleted = 1 WHERE tenant_id = ? AND fact_id = ?",
+                (tenant_id, memory_id),
+            )
+            c2 = self._conn.execute(
+                "UPDATE ltm_episodes SET is_deleted = 1 WHERE tenant_id = ? AND episode_id = ?",
+                (tenant_id, memory_id),
+            )
+            return (c1.rowcount + c2.rowcount) > 0
+
+    def exists(self, memory_id: str, tenant_id: str) -> bool:
+        """True while the durable record is live (not deleted) for the tenant."""
+        for table, col in (("ltm_facts", "fact_id"), ("ltm_episodes", "episode_id")):
+            row = self._conn.execute(
+                f"SELECT 1 FROM {table} WHERE tenant_id = ? AND {col} = ? AND is_deleted = 0",
+                (tenant_id, memory_id),
+            ).fetchone()
+            if row:
+                return True
+        return False
+
     def export_scope(self, tenant_id: str, project_id: Optional[str] = None) -> Dict[str, Any]:
         """Exports all durable memory records for a project scope in a clean JSON format."""
         facts = self.query_durable_facts(tenant_id, project_id=project_id)

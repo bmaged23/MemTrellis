@@ -136,13 +136,58 @@ class SQLiteFactStore:
             """
             SELECT * FROM facts
             WHERE tenant_id = ? AND entity_id = ? AND attribute = ?
-              AND observed_at <= ?
+              AND observed_at <= ? AND lifecycle != 'tombstoned'
             ORDER BY revision DESC LIMIT 1
             """,
             (tenant_id, entity_id, attribute, as_of_time),
         )
         row = cur.fetchone()
         return self._row_to_fact(row) if row else None
+
+    def get_latest_revision(self, tenant_id: str, entity_id: str, attribute: str) -> Optional[Fact]:
+        """Highest-revision row for a key in ANY lifecycle (candidates and review rows included)."""
+        row = self._conn.execute(
+            "SELECT * FROM facts WHERE tenant_id = ? AND entity_id = ? AND attribute = ? "
+            "ORDER BY revision DESC LIMIT 1",
+            (tenant_id, entity_id, attribute),
+        ).fetchone()
+        return self._row_to_fact(row) if row else None
+
+    def get_superseding_chain(self, fact_id: str) -> List[str]:
+        """Returns fact_id plus every revision linked to it through supersedes_id (both directions)."""
+        chain: List[str] = [fact_id]
+        seen = {fact_id}
+        frontier = [fact_id]
+        while frontier:
+            fid = frontier.pop()
+            rows = self._conn.execute(
+                "SELECT fact_id FROM facts WHERE supersedes_id = ? "
+                "UNION SELECT supersedes_id FROM facts WHERE fact_id = ? AND supersedes_id IS NOT NULL",
+                (fid, fid),
+            ).fetchall()
+            for r in rows:
+                if r[0] not in seen:
+                    seen.add(r[0])
+                    chain.append(r[0])
+                    frontier.append(r[0])
+        return chain
+
+    def tombstone(self, fact_id: str, tenant_id: str) -> bool:
+        """Marks a fact deleted. Rows are kept (revision chain stays intact) but never served."""
+        with self._conn:
+            cur = self._conn.execute(
+                "UPDATE facts SET lifecycle = 'tombstoned' WHERE tenant_id = ? AND fact_id = ?",
+                (tenant_id, fact_id),
+            )
+            return cur.rowcount > 0
+
+    def exists(self, fact_id: str, tenant_id: str) -> bool:
+        """True while the fact is readable (not tombstoned) for the tenant."""
+        row = self._conn.execute(
+            "SELECT 1 FROM facts WHERE tenant_id = ? AND fact_id = ? AND lifecycle != 'tombstoned'",
+            (tenant_id, fact_id),
+        ).fetchone()
+        return row is not None
 
     def close(self) -> None:
         self._conn.close()

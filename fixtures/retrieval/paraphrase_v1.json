@@ -1,0 +1,177 @@
+{
+ "description": "Synthetic first-party retrieval set (hand-written 2026-11-27, 20 documents, 30 queries). NOT a public benchmark; too small for general quality claims.",
+ "documents": {
+  "d01": "We chose PostgreSQL as the storage engine for billing because we need transactional guarantees.",
+  "d02": "The public API listens on port 8443 behind the load balancer and requires TLS.",
+  "d03": "Production runs in the eu-west-1 region to satisfy European data residency rules.",
+  "d04": "Nightly backups are kept for 35 days and restore drills happen on the first Monday of each month.",
+  "d05": "The team agreed to freeze releases from December 18 until January 4.",
+  "d06": "Alice prefers short status updates sent in writing instead of daily meetings.",
+  "d07": "The checkout page was slow because every product triggered a separate database query; batching them fixed it.",
+  "d08": "Customer passwords are hashed with Argon2id and are never written to logs.",
+  "d09": "The monthly cloud spending cap is 4,000 US dollars and finance must approve any increase.",
+  "d10": "Invoices are generated as PDF files and emailed to clients on the third business day.",
+  "d11": "We rejected Redis as the primary cache and will use an in-process cache until traffic doubles.",
+  "d12": "The mobile app supports Android 10 and newer; older phones are not supported.",
+  "d13": "Rate limiting allows each client 100 requests per minute before returning an error.",
+  "d14": "Bob is on call this week and escalates unresolved incidents to the platform lead after 30 minutes.",
+  "d15": "The search feature uses BM25 ranking and will gain vector similarity next quarter.",
+  "d16": "Uploaded files larger than 25 megabytes are rejected by the server.",
+  "d17": "The marketing website was rebuilt as static pages and is served from a content delivery network.",
+  "d18": "Authentication moved to single sign-on through the company identity provider.",
+  "d19": "Test coverage must stay above 80 percent or the pipeline blocks the merge.",
+  "d20": "The analytics warehouse refreshes every six hours, so dashboards can lag behind live data."
+ },
+ "queries": [
+  {
+   "query": "which storage engine did we choose for billing",
+   "gold": "d01",
+   "kind": "lexical"
+  },
+  {
+   "query": "what port does the public API listen on",
+   "gold": "d02",
+   "kind": "lexical"
+  },
+  {
+   "query": "how long are nightly backups kept",
+   "gold": "d04",
+   "kind": "lexical"
+  },
+  {
+   "query": "what is the monthly cloud spending cap",
+   "gold": "d09",
+   "kind": "lexical"
+  },
+  {
+   "query": "which Android versions does the mobile app support",
+   "gold": "d12",
+   "kind": "lexical"
+  },
+  {
+   "query": "how many requests per minute does rate limiting allow",
+   "gold": "d13",
+   "kind": "lexical"
+  },
+  {
+   "query": "must test coverage stay above a threshold",
+   "gold": "d19",
+   "kind": "lexical"
+  },
+  {
+   "query": "which region does production run in",
+   "gold": "d03",
+   "kind": "lexical"
+  },
+  {
+   "query": "what database holds our money records",
+   "gold": "d01",
+   "kind": "paraphrase"
+  },
+  {
+   "query": "where are our servers physically located and why",
+   "gold": "d03",
+   "kind": "paraphrase"
+  },
+  {
+   "query": "when can we not ship new versions over the holidays",
+   "gold": "d05",
+   "kind": "paraphrase"
+  },
+  {
+   "query": "how does Alice like to be kept informed",
+   "gold": "d06",
+   "kind": "paraphrase"
+  },
+  {
+   "query": "what caused buying something online to lag",
+   "gold": "d07",
+   "kind": "paraphrase"
+  },
+  {
+   "query": "how do we protect login secrets",
+   "gold": "d08",
+   "kind": "paraphrase"
+  },
+  {
+   "query": "what is our budget limit for infrastructure",
+   "gold": "d09",
+   "kind": "paraphrase"
+  },
+  {
+   "query": "when do customers receive their bills",
+   "gold": "d10",
+   "kind": "paraphrase"
+  },
+  {
+   "query": "did we decide against a dedicated caching server",
+   "gold": "d11",
+   "kind": "paraphrase"
+  },
+  {
+   "query": "will someone with a very old handset be able to use it",
+   "gold": "d12",
+   "kind": "paraphrase"
+  },
+  {
+   "query": "what happens if a caller hammers the service too often",
+   "gold": "d13",
+   "kind": "paraphrase"
+  },
+  {
+   "query": "who gets paged for outages right now",
+   "gold": "d14",
+   "kind": "paraphrase"
+  },
+  {
+   "query": "is there a maximum attachment size",
+   "gold": "d16",
+   "kind": "paraphrase"
+  },
+  {
+   "query": "how do employees sign in",
+   "gold": "d18",
+   "kind": "paraphrase"
+  },
+  {
+   "query": "why might the charts show stale numbers",
+   "gold": "d20",
+   "kind": "paraphrase"
+  },
+  {
+   "query": "how is our company homepage hosted",
+   "gold": "d17",
+   "kind": "paraphrase"
+  },
+  {
+   "query": "what is the office wifi password",
+   "gold": null,
+   "kind": "unanswerable"
+  },
+  {
+   "query": "which vendor supplies our coffee machines",
+   "gold": null,
+   "kind": "unanswerable"
+  },
+  {
+   "query": "how many vacation days do new hires get",
+   "gold": null,
+   "kind": "unanswerable"
+  },
+  {
+   "query": "what did we decide about the logo colour",
+   "gold": null,
+   "kind": "unanswerable"
+  },
+  {
+   "query": "when is the next shareholder meeting",
+   "gold": null,
+   "kind": "unanswerable"
+  },
+  {
+   "query": "which airline do we book for conferences",
+   "gold": null,
+   "kind": "unanswerable"
+  }
+ ]
+}

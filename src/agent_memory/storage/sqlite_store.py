@@ -195,18 +195,27 @@ class SQLiteEventStore:
         )
         return [self._row_to_event(r) for r in cur.fetchall()]
 
-    def verify_integrity(self, tenant_id: str, conversation_id: str) -> bool:
-        """Verifies hash chain integrity for the specified conversation."""
-        events = self.replay_events(tenant_id, conversation_id, limit=10000, include_tombstoned=True)
+    def verify_integrity(self, tenant_id: str, conversation_id: str, page_size: int = 1000) -> bool:
+        """Verifies hash chain integrity and ordinal contiguity across the whole conversation."""
         expected_prev = "sha256:0"
-        for evt in events:
-            if evt.previous_checksum != expected_prev:
-                return False
-            expected_checksum = evt.calculate_checksum()
-            if evt.checksum != expected_checksum:
-                return False
-            expected_prev = evt.checksum
-        return True
+        expected_ordinal = 0
+        cursor = 0
+        while True:
+            page = self.replay_events(
+                tenant_id, conversation_id, from_ordinal=cursor, limit=page_size, include_tombstoned=True
+            )
+            if not page:
+                return True
+            for evt in page:
+                if evt.ordinal != expected_ordinal:
+                    return False
+                if evt.previous_checksum != expected_prev:
+                    return False
+                if evt.checksum != evt.calculate_checksum():
+                    return False
+                expected_prev = evt.checksum
+                expected_ordinal += 1
+            cursor = page[-1].ordinal + 1
 
     def tombstone_event(self, tenant_id: str, event_id: str) -> bool:
         """Tombstones an event for deletion without breaking hash continuity."""
@@ -216,6 +225,14 @@ class SQLiteEventStore:
                 (tenant_id, event_id),
             )
             return cur.rowcount > 0
+
+    def tombstone(self, memory_id: str, tenant_id: str) -> bool:
+        """DeletionPropagator-compatible alias for :meth:`tombstone_event`."""
+        return self.tombstone_event(tenant_id, memory_id)
+
+    def exists(self, memory_id: str, tenant_id: str) -> bool:
+        """True while a live (non-tombstoned) event with this ID is readable for the tenant."""
+        return self.get_event(tenant_id, memory_id) is not None
 
     def close(self) -> None:
         self._conn.close()

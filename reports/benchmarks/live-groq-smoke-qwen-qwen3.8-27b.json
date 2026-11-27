@@ -1,0 +1,109 @@
+{
+  "label": "LIVE",
+  "model": "qwen/qwen3.8-27b",
+  "endpoint": "https://api.groq.com/openai/v1",
+  "timestamp": "2026-11-27T15:54:01.985208+00:00",
+  "requests": 4,
+  "total_tokens": 679,
+  "results": [
+    {
+      "case": "ping",
+      "passed": true
+    },
+    {
+      "case": "decision",
+      "fallback_used": false,
+      "expected": {
+        "postgres": "confirmed"
+      },
+      "found": {
+        "postgres": "confirmed"
+      },
+      "passed": true,
+      "facts": [
+        [
+          "billing_database",
+          "database_engine",
+          "PostgreSQL",
+          "confirmed"
+        ]
+      ]
+    },
+    {
+      "case": "two-facts",
+      "fallback_used": false,
+      "expected": {
+        "8443": "confirmed",
+        "eu-west-1": "confirmed"
+      },
+      "found": {
+        "8443": "confirmed",
+        "eu-west-1": "confirmed"
+      },
+      "passed": true,
+      "facts": [
+        [
+          "api",
+          "port",
+          8443,
+          "confirmed"
+        ],
+        [
+          "deployment",
+          "region",
+          "eu-west-1",
+          "confirmed"
+        ]
+      ]
+    },
+    {
+      "case": "tentative",
+      "fallback_used": false,
+      "expected": {
+        "redis": "tentative"
+      },
+      "found": {
+        "redis": "tentative"
+      },
+      "passed": true,
+      "facts": [
+        [
+          "cache",
+          "potential_technology",
+          "Redis",
+          "tentative"
+        ]
+      ]
+    }
+  ],
+  "calls": [
+    {
+      "content": "OK",
+      "error": null,
+      "prompt_tokens": 18,
+      "completion_tokens": 2,
+      "seconds": 0.21
+    },
+    {
+      "content": "```json\n{\n  \"facts\": [\n    {\n      \"entity\": \"billing database\",\n      \"attribute\": \"database_engine\",\n      \"value\": \"PostgreSQL\",\n      \"claim_type\": \"explicit_decision\",\n      \"is_confirmed\": true\n    }\n  ]\n}\n```",
+      "error": null,
+      "prompt_tokens": 130,
+      "completion_tokens": 69,
+      "seconds": 0.33
+    },
+    {
+      "content": "```json\n{\n  \"facts\": [\n    {\n      \"entity\": \"API\",\n      \"attribute\": \"port\",\n      \"value\": 8443,\n      \"claim_type\": \"state\",\n      \"is_confirmed\": true\n    },\n    {\n      \"entity\": \"deployment\",\n      \"attribute\": \"region\",\n      \"value\": \"eu-west-1\",\n      \"claim_type\": \"state\",\n      \"is_confirmed\": true\n    }\n  ]\n}\n```",
+      "error": null,
+      "prompt_tokens": 139,
+      "completion_tokens": 118,
+      "seconds": 0.52
+    },
+    {
+      "content": "```json\n{\n  \"facts\": [\n    {\n      \"entity\": \"cache\",\n      \"attribute\": \"potential_technology\",\n      \"value\": \"Redis\",\n      \"claim_type\": \"preference\",\n      \"is_confirmed\": false\n    }\n  ]\n}\n```",
+      "error": null,
+      "prompt_tokens": 134,
+      "completion_tokens": 69,
+      "seconds": 0.34
+    }
+  ]
+}

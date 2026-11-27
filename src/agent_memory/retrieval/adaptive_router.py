@@ -6,6 +6,7 @@ import time
 from typing import Any, Dict, List, Optional, Tuple
 
 from agent_memory.core.models import Episode, Event, Fact
+from agent_memory.core.phrases import RoutingPhrases
 from agent_memory.indexing.summary_index import DualEpisodeIndex
 from agent_memory.ltm.persistence import LTMStore
 
@@ -57,7 +58,9 @@ class AdaptiveRetriever:
         dual_index: DualEpisodeIndex,
         abstention_threshold: float = 0.25,
         fast_path_confidence: float = 0.95,
+        phrases: Optional[RoutingPhrases] = None,
     ) -> None:
+        self.phrases = phrases or RoutingPhrases()
         self.ltm_store = ltm_store
         self.dual_index = dual_index
         self.abstention_threshold = abstention_threshold
@@ -127,8 +130,7 @@ class AdaptiveRetriever:
         output.episodes = [ep for ep, _ in episodes_scored]
 
         # Stage 3: Deep Evidence Escalation if exact quote or low confidence
-        exact_markers = ["quote", "verbatim", "code", "exact", "hash", "commit"]
-        needs_escalation = any(m in q_lower for m in exact_markers)
+        needs_escalation = any(m in q_lower for m in self.phrases.evidence)
 
         if needs_escalation:
             output.stage_reached = RetrievalStage.EVIDENCE_ESCALATION

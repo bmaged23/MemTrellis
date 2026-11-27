@@ -1,5 +1,6 @@
 """High-level public MemoryEngine API implementing Level 1 to Level 3 capabilities."""
 
+import dataclasses
 import re
 from typing import Any, Dict, List, Optional, Tuple
 import uuid
@@ -7,7 +8,8 @@ import uuid
 from agent_memory.consolidation.facts import FactReconciler, FactReconciliationOp
 from agent_memory.core.budget import ContextManifest, TokenBudgetConfig
 from agent_memory.core.models import Episode, Event, Fact
-from agent_memory.core.protocols import Clock, EmbeddingProvider, TokenCounter
+from agent_memory.core.phrases import RoutingPhrases
+from agent_memory.core.protocols import Clock, EmbeddingProvider, LLMProvider, TokenCounter
 from agent_memory.indexing.summary_index import DualEpisodeIndex
 from agent_memory.retrieval.context_builder import UnifiedSTMContextBuilder
 from agent_memory.storage.fact_store import SQLiteFactStore
@@ -30,12 +32,14 @@ class MemoryEngine:
         clock: Optional[Clock] = None,
         token_counter: Optional[TokenCounter] = None,
         embedding_provider: Optional[EmbeddingProvider] = None,
+        llm_provider: Optional[LLMProvider] = None,
+        phrases: Optional[RoutingPhrases] = None,
     ) -> None:
         self.level = level
         self.clock = clock or FakeClock()
         self.token_counter = token_counter or FakeTokenCounter()
         self.budget_config = budget_config or TokenBudgetConfig()
-        self.embedding_provider = embedding_provider or FakeEmbeddingProvider()
+        self.embedding_provider = embedding_provider  # optional: None -> lexical-only search
 
         # Storage components
         self.event_store = SQLiteEventStore(db_path=db_path)
@@ -43,10 +47,10 @@ class MemoryEngine:
         self.dual_index = DualEpisodeIndex(embedding_provider=self.embedding_provider)
 
         # Routers & processors
-        self.fact_router = FactIndexingRouter()
+        self.fact_router = FactIndexingRouter(phrases=phrases)
         self.fact_reconciler = FactReconciler()
-        self.fact_extractor = StructuredFactExtractor(llm_provider=FakeLLMProvider())
-        self.retrieval_router = STMRetrievalRouter()
+        self.fact_extractor = StructuredFactExtractor(llm_provider=llm_provider or FakeLLMProvider())
+        self.retrieval_router = STMRetrievalRouter(phrases=phrases)
         self.unified_context_builder = UnifiedSTMContextBuilder(
             token_counter=self.token_counter,
             budget_config=self.budget_config,
@@ -109,8 +113,27 @@ class MemoryEngine:
             conversation_id=conversation_id,
         )
         if res.operation in (FactReconciliationOp.ADD, FactReconciliationOp.SUPERSEDE, FactReconciliationOp.REVIEW):
-            self.fact_store.commit_fact(res.fact)
+            fact = self._with_free_revision(res.fact, res.operation)
+            self.fact_store.commit_fact(fact)
+            return fact
         return res.fact
+
+    def _with_free_revision(self, fact: Fact, op: FactReconciliationOp) -> Fact:
+        """
+        The reconciler only sees ACTIVE facts, but candidate / needs_review / superseded rows also
+        occupy (entity, attribute, revision) slots and fact IDs. Re-number so the commit can never
+        collide; a re-asserted candidate supersedes the earlier candidate instead of crashing.
+        """
+        latest = self.fact_store.get_latest_revision(fact.tenant_id, fact.entity_id, fact.attribute)
+        if latest is None or latest.revision < fact.revision:
+            return fact
+        rev = latest.revision + 1
+        stem = f"fact_{fact.entity_id}_{fact.attribute}"
+        fact_id = f"{stem}_cand{rev}" if op == FactReconciliationOp.REVIEW else f"{stem}_v{rev}"
+        supersedes = fact.supersedes_id
+        if op == FactReconciliationOp.ADD and latest.lifecycle == "candidate":
+            supersedes = latest.fact_id
+        return dataclasses.replace(fact, fact_id=fact_id, revision=rev, supersedes_id=supersedes)
 
     async def retrieve(
         self,

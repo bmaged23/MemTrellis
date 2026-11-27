@@ -4,6 +4,7 @@ from enum import Enum
 from typing import List, Optional, Tuple
 
 from agent_memory.core.models import Event
+from agent_memory.core.phrases import RoutingPhrases, starts_with_phrase
 
 
 class FactIndexingAction(str, Enum):
@@ -16,7 +17,8 @@ class FactIndexingAction(str, Enum):
 class FactIndexingRouter:
     """Decides whether and how to trigger fact extraction from incoming turns."""
 
-    def __init__(self, token_threshold: int = 3000) -> None:
+    def __init__(self, token_threshold: int = 3000, phrases: Optional[RoutingPhrases] = None) -> None:
+        self.phrases = phrases or RoutingPhrases()
         self.token_threshold = token_threshold
 
     def route_turn(
@@ -43,16 +45,12 @@ class FactIndexingRouter:
         content = (event.content or "").strip().lower()
 
         # 3. Detect trivial chitchat / greetings -> NO_OP
-        chitchat_markers = ["hello", "hi", "hey", "good morning", "good evening", "thanks", "thank you", "bye"]
-        if content in chitchat_markers or len(content.split()) <= 2 and any(content.startswith(m) for m in chitchat_markers):
+        chitchat = self.phrases.chitchat
+        if content in chitchat or len(content.split()) <= 2 and any(starts_with_phrase(content, m) for m in chitchat):
             return FactIndexingAction.NO_OP, "Trivial greeting or chitchat turn"
 
         # 4. Explicit decision / constraint markers -> EXTRACT_AND_RECONCILE
-        decision_markers = [
-            "use ", "decide", "switch to", "prefer", "require", "must ",
-            "set ", "select", "change to", "always", "never", "constraint", "our database is"
-        ]
-        if any(marker in content for marker in decision_markers):
+        if any(marker in content for marker in self.phrases.decision):
             return (
                 FactIndexingAction.EXTRACT_AND_RECONCILE,
                 "Explicit decision or constraint marker detected in turn",

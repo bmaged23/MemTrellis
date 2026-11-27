@@ -1,0 +1,21 @@
+{
+  "label": "LIVE",
+  "model": "gpt-oss:20b",
+  "endpoint": "https://ollama.com/v1",
+  "timestamp": "2026-11-27T15:43:23.967141+00:00",
+  "requests": 0,
+  "total_tokens": 0,
+  "results": [
+    {
+      "case": "ping",
+      "passed": false
+    }
+  ],
+  "calls": [
+    {
+      "content": null,
+      "error": "HTTPError: HTTP Error 402: Payment Required",
+      "seconds": 0.3
+    }
+  ]
+}

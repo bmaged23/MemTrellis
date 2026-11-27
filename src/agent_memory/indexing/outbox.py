@@ -152,6 +152,16 @@ class TransactionalOutbox:
             )
             return new_state
 
+    def cancel_by_memory_id(self, memory_id: str) -> int:
+        """Dead-letters every non-completed job for a deleted memory so it is never projected."""
+        with self._conn:
+            cur = self._conn.execute(
+                "UPDATE index_outbox SET state = 'dead_letter', last_error = 'cancelled: memory deleted' "
+                "WHERE memory_id = ? AND state IN ('pending', 'processing', 'failed')",
+                (memory_id,),
+            )
+            return cur.rowcount
+
     def get_job(self, job_id: str) -> Optional[OutboxJob]:
         cur = self._conn.execute("SELECT * FROM index_outbox WHERE job_id = ?", (job_id,))
         row = cur.fetchone()

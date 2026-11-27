@@ -2,7 +2,7 @@
 
 import re
 from dataclasses import dataclass, field
-from typing import List
+from typing import List, Optional, Tuple
 
 
 @dataclass
@@ -50,8 +50,13 @@ class PromptInjectionGuard:
 
     BLOCK_CATEGORIES = {"ROLE_ESCALATION", "PERSONA_OVERRIDE"}
 
-    def __init__(self, block_on_threat: bool = True) -> None:
+    def __init__(self, block_on_threat: bool = True, extra_patterns: Optional[List[Tuple[str, str]]] = None) -> None:
+        """
+        extra_patterns: additional (regex, category) pairs. The built-in patterns only catch the phrasings
+        listed above, so add your own for other wordings or languages. Categories in BLOCK_CATEGORIES block.
+        """
         self._block = block_on_threat
+        self._patterns = _COMPILED_PATTERNS + [(re.compile(p), label) for p, label in (extra_patterns or [])]
 
     def guard(self, memory_text: str, source_id: str = "unknown") -> GuardedMemory:
         """
@@ -65,7 +70,7 @@ class PromptInjectionGuard:
             GuardedMemory with wrapped_text and threat metadata
         """
         threats: List[str] = []
-        for pattern, label in _COMPILED_PATTERNS:
+        for pattern, label in self._patterns:
             if pattern.search(memory_text):
                 if label not in threats:
                     threats.append(label)
