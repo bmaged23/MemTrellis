@@ -20,7 +20,8 @@ Re-apply your deletion log to a restored database before serving traffic.
 rows need attention (cancelled-by-deletion jobs also land there with `last_error='cancelled: memory deleted'`).
 
 ## After a restart
-Search projections are in memory. Re-index from the ledger (`replay_events` -> `dual_index.index_raw_event`).
+With a file database, episodes and embeddings are reloaded automatically; exact text is read from the ledger.
+Legacy `retrieve` paths no longer need a manual re-index.
 
 ## Capacity notes
 Measured on one 12-CPU WSL2 machine with fake providers: ~0.12 ms write p50, D3 retrieval ~22 ms p95 at 10k turns,

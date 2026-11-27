@@ -213,6 +213,18 @@ class SQLiteEventStore:
                 events.pop(0)
         return events
 
+    def search_text(self, tenant_id: str, tokens: List[str], limit: int = 50) -> List[Event]:
+        """Newest live events of a tenant containing any of the tokens."""
+        if not tokens:
+            return []
+        clause = " OR ".join("instr(lower(content), ?) > 0" for _ in tokens)
+        cur = self._conn.execute(
+            f"SELECT * FROM events WHERE tenant_id = ? AND is_tombstoned = 0 AND ({clause}) "
+            "ORDER BY created_at DESC, ordinal DESC LIMIT ?",
+            [tenant_id] + [t.lower() for t in tokens] + [limit],
+        )
+        return [self._row_to_event(r) for r in cur.fetchall()]
+
     def verify_integrity(self, tenant_id: str, conversation_id: str, page_size: int = 1000) -> bool:
         """Verifies hash chain integrity and ordinal contiguity across the whole conversation."""
         expected_prev = "sha256:0"

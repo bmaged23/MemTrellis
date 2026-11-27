@@ -11,7 +11,7 @@ detects any out-of-band edit.
 New turns are grouped into episodes of about `episode_token_threshold` tokens (default 600), summarized and indexed
 the next time a search needs summaries. Call `await engine.close_episodes(tenant)` at the end of a session to index
 the partial tail. With `llm_provider` set, the LLM writes the summaries (**this spends tokens**); without it the
-summary is the source text. Disable with `auto_episodes=False`. Episode state is in memory.
+summary is the source text. Disable with `auto_episodes=False`. Episodes are stored in the database.
 Delete through `DeletionPropagator` so that summaries quoting a deleted event are removed too; events remaining in a
 removed episode are not re-summarized automatically.
 
@@ -23,7 +23,19 @@ Build `FactCandidate`s (your extractor, or `StructuredFactExtractor`) and call `
 - identical value -> `SKIP`.
 
 ## 3. Reading
-`await engine.retrieve(tenant, query)` routes to facts and/or summaries and escalates D1 -> D2 -> D3 (raw events).
+`await engine.retrieve(tenant, query)` plans which sources the query needs:
+
+| Need | Returned |
+|---|---|
+| a current value, decision or constraint | `facts` |
+| an overview, history or reasons | `episodes` (summaries of the top `top_k`) |
+| precise wording or details | `fallback_events`: up to `exact_k` **original messages** from those top episodes (plus matching recent ones), instead of the summaries |
+
+With `llm_provider` set the model decides (`query_planner="auto"`, one small request per query; greetings and explicit
+"verbatim" requests need none). Without a model, or with `query_planner="rules"`, phrase rules decide; they only
+recognize exact-text requests worded like the phrases in section 7, so a model planner is much better at it.
+With a file `db_path`, messages, episodes and embeddings are all saved and reused after a restart. Stored vectors are
+tied to the embedding model's name; changing models re-embeds.
 `await engine.build_context(...)` returns `(messages, manifest)`; the manifest lists what was included or omitted and why.
 
 ## 4. LTM and adaptive retrieval (L4/L5)

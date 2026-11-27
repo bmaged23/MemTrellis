@@ -12,6 +12,8 @@ from agent_memory.core.phrases import RoutingPhrases
 from agent_memory.core.protocols import Clock, EmbeddingProvider, LLMProvider, TokenCounter
 from agent_memory.indexing.summary_index import DualEpisodeIndex
 from agent_memory.retrieval.context_builder import UnifiedSTMContextBuilder
+from agent_memory.retrieval.planner import RetrievalPlanner
+from agent_memory.storage.episode_store import SQLiteEpisodeStore
 from agent_memory.storage.fact_store import SQLiteFactStore
 from agent_memory.storage.sqlite_store import SQLiteEventStore
 from agent_memory.stm.auto_episodes import AutoEpisodeIndexer
@@ -38,6 +40,9 @@ class MemoryEngine:
         phrases: Optional[RoutingPhrases] = None,
         auto_episodes: Optional[bool] = None,
         episode_token_threshold: int = 600,
+        query_planner: str = "auto",
+        top_k: int = 3,
+        exact_k: int = 5,
     ) -> None:
         self.level = level
         self.clock = clock or FakeClock()
@@ -48,13 +53,19 @@ class MemoryEngine:
         # Storage components
         self.event_store = SQLiteEventStore(db_path=db_path)
         self.fact_store = SQLiteFactStore(db_path=db_path)
-        self.dual_index = DualEpisodeIndex(embedding_provider=self.embedding_provider)
+        self.episode_store = SQLiteEpisodeStore(db_path=db_path)
+        self.dual_index = DualEpisodeIndex(embedding_provider=self.embedding_provider, store=self.episode_store)
 
         # Routers & processors
         self.fact_router = FactIndexingRouter(phrases=phrases)
         self.fact_reconciler = FactReconciler()
         self.fact_extractor = StructuredFactExtractor(llm_provider=llm_provider or FakeLLMProvider())
         self.retrieval_router = STMRetrievalRouter(phrases=phrases)
+        if query_planner not in ("auto", "rules"):
+            raise ValueError("query_planner must be 'auto' or 'rules'")
+        self.planner = RetrievalPlanner(self.retrieval_router, llm_provider if query_planner == "auto" else None)
+        self.top_k = top_k
+        self.exact_k = exact_k
         self.unified_context_builder = UnifiedSTMContextBuilder(
             token_counter=self.token_counter,
             budget_config=self.budget_config,
@@ -165,41 +176,61 @@ class MemoryEngine:
         query: str,
         project_id: Optional[str] = None,
     ) -> Dict[str, Any]:
-        """Routes query and retrieves relevant facts, summaries, and fallback evidence."""
-        branch, depth, rationale = self.retrieval_router.route_query(query)
-        if self.auto_episodes and branch in (STMRetrievalBranch.SUMMARIES_ONLY, STMRetrievalBranch.BOTH):
-            await self.auto_episodes.flush(tenant_id)  # index any full episodes before searching
+        """
+        Plans which sources the query needs, then retrieves them:
+        current facts; and either episode summaries, or (for exact answers) the original messages behind
+        the top-k episodes, returned as `fallback_events` in conversation order.
+        """
+        plan = await self.planner.plan(query)
 
         facts: List[Fact] = []
         episodes: List[Episode] = []
-        fallback_events: List[Event] = []
+        exact_events: List[Event] = []
+        source_episode_ids: List[str] = []
 
-        if branch in (STMRetrievalBranch.FACTS_ONLY, STMRetrievalBranch.BOTH):
+        if plan.facts:
             facts = self.fact_store.get_active_facts(tenant_id, project_id=project_id)
 
-        if branch in (STMRetrievalBranch.SUMMARIES_ONLY, STMRetrievalBranch.BOTH):
-            eps_scored = await self.dual_index.search_episodes(tenant_id, query, k=3)
-            episodes = [ep for ep, _ in eps_scored]
-
-        if depth == "D3":
-            # Extract clean tokens for exact event fallback
-            tokens = [t for t in re.findall(r"\w+", query) if len(t) > 3]
-            seen_ids = set()
-            for t in tokens:
-                evts = self.dual_index.fallback_search_original_events(tenant_id, t)
-                for e in evts:
-                    if e.event_id not in seen_ids:
-                        seen_ids.add(e.event_id)
-                        fallback_events.append(e)
+        if plan.summaries or plan.exact:
+            if self.auto_episodes:
+                await self.auto_episodes.flush(tenant_id)  # index any full episodes before searching
+            scored = await self.dual_index.search_episodes(tenant_id, query, k=self.top_k)
+            found = [ep for ep, _ in scored if not project_id or ep.project_id in (None, project_id)]
+            if plan.exact:
+                source_episode_ids = [ep.episode_id for ep in found]
+                exact_events = await self._exact_events(tenant_id, query, found, project_id)
+            else:
+                episodes = found
 
         return {
-            "branch": branch,
-            "depth": depth,
-            "rationale": rationale,
+            "branch": plan.branch,
+            "depth": plan.depth,
+            "rationale": plan.rationale,
+            "decided_by": plan.decided_by,
             "facts": facts,
             "episodes": episodes,
-            "fallback_events": fallback_events,
+            "fallback_events": exact_events,
+            "source_episode_ids": source_episode_ids,
         }
+
+    async def _exact_events(
+        self, tenant_id: str, query: str, episodes: List[Episode], project_id: Optional[str]
+    ) -> List[Event]:
+        """Original messages: those behind the matched episodes, plus word matches not yet in any episode."""
+        candidates: Dict[str, Event] = {}
+        for ep in episodes:
+            for evidence in ep.claim_evidence:
+                event = self.event_store.get_event(tenant_id, evidence.get("event_id", ""))
+                if event:  # deleted events are never returned
+                    candidates[event.event_id] = event
+        tokens = [t for t in re.findall(r"\w+", query) if len(t) > 3]
+        for event in self.event_store.search_text(tenant_id, tokens):
+            candidates.setdefault(event.event_id, event)
+        pool = [e for e in candidates.values() if not project_id or e.project_id in (None, project_id)]
+        pool.sort(key=lambda e: (e.created_at, e.conversation_id, e.ordinal))
+        best = await self.dual_index.rank_events(tenant_id, query, pool, self.exact_k)
+        keep = {e.event_id for e in best}
+        return [e for e in pool if e.event_id in keep]
 
     async def build_context(
         self,
@@ -231,3 +262,4 @@ class MemoryEngine:
     def close(self) -> None:
         self.event_store.close()
         self.fact_store.close()
+        self.episode_store.close()

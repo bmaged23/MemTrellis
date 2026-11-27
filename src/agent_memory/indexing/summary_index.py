@@ -18,15 +18,25 @@ class DualEpisodeIndex:
     2. Exact-token / full-text fallback over original canonical events (Depth D3).
     """
 
-    def __init__(self, embedding_provider: Optional[EmbeddingProvider] = None) -> None:
+    def __init__(self, embedding_provider: Optional[EmbeddingProvider] = None, store: Any = None) -> None:
+        """store: optional SQLiteEpisodeStore so episodes and vectors survive a restart."""
         self.embedding_provider = embedding_provider
+        self.store = store
+        self._model: Optional[str] = None
+        self._event_vectors: Dict[Tuple[str, str], List[float]] = {}
+        self._last_query: Optional[Tuple[str, List[float]]] = None
         self._episodes: Dict[str, Episode] = {}
         self._summary_vectors: Dict[str, List[float]] = {}
         self._original_events: Dict[str, Event] = {}
+        if store is not None:
+            self._episodes = {ep.episode_id: ep for ep in store.load_episodes()}
 
     async def index_episode(self, episode: Episode) -> None:
         """Indexes an episode summary with embeddings and metadata."""
         self._episodes[episode.episode_id] = episode
+        self._summary_vectors.pop(episode.episode_id, None)
+        if self.store is not None:
+            self.store.save_episode(episode)
         if self.embedding_provider is None:
             return
         try:
@@ -35,6 +45,15 @@ class DualEpisodeIndex:
             return  # episode stays searchable lexically; a re-index can add its vector later
         if batch.vectors:
             self._summary_vectors[episode.episode_id] = batch.vectors[0]
+            if self.store is not None:
+                self.store.save_vector(episode.tenant_id, episode.episode_id, await self._model_name(),
+                                       batch.vectors[0])
+
+    def indexed_up_to(self, tenant_id: str, conversation_id: str) -> int:
+        """First ledger ordinal of the conversation not yet covered by an episode."""
+        ends = [span["end_seq"] + 1 for ep in self._episodes.values()
+                if ep.tenant_id == tenant_id and ep.conversation_id == conversation_id for span in ep.source_spans]
+        return max(ends, default=0)
 
     def index_raw_event(self, event: Event) -> None:
         """Indexes an immutable canonical event for exact keyword / token fallback."""
@@ -54,9 +73,15 @@ class DualEpisodeIndex:
             if owned(ep) and (ep_id == memory_id or any(c.get("event_id") == memory_id for c in ep.claim_evidence))
         ]
         for ep_id in doomed:
+            if self.store is not None:
+                self.store.delete(self._episodes[ep_id].tenant_id, ep_id)
             del self._episodes[ep_id]
             self._summary_vectors.pop(ep_id, None)
         removed = bool(doomed)
+        for key in [k for k in self._event_vectors if k[1] == memory_id and tenant_id in (None, k[0])]:
+            del self._event_vectors[key]
+        if self.store is not None and tenant_id is not None:
+            self.store.delete(tenant_id, memory_id)
         event = self._original_events.get(memory_id)
         if event is not None and owned(event):
             del self._original_events[memory_id]
@@ -70,11 +95,11 @@ class DualEpisodeIndex:
         k: int = 5,
     ) -> List[Tuple[Episode, float]]:
         """Dense similarity search over indexed episode summaries."""
+        await self._restore_vectors(tenant_id)
         q_vec: Optional[List[float]] = None
         if self.embedding_provider is not None and self._summary_vectors:
             try:
-                q_batch = await self.embedding_provider.embed([query], purpose="search_query")
-                q_vec = q_batch.vectors[0] if q_batch.vectors else None
+                q_vec = await self._query_vector(query)
             except Exception:
                 q_vec = None  # degrade to lexical rather than fail the read
 
@@ -91,6 +116,85 @@ class DualEpisodeIndex:
 
         scored.sort(key=lambda x: x[1], reverse=True)
         return scored[:k]
+
+    async def rank_events(self, tenant_id: str, query: str, events: List[Event], k: int) -> List[Event]:
+        """
+        The `k` events most relevant to the query, best first: embedding similarity when available
+        (event vectors are computed once and stored), word overlap otherwise.
+        """
+        if not events:
+            return []
+        scores: Optional[List[float]] = None
+        if self.embedding_provider is not None:
+            try:
+                model = await self._model_name()
+                missing = []
+                for e in events:
+                    key = (tenant_id, e.event_id)
+                    if key not in self._event_vectors and self.store is not None:
+                        saved = self.store.load_vector(tenant_id, e.event_id, model)
+                        if saved:
+                            self._event_vectors[key] = saved
+                    if key not in self._event_vectors:
+                        missing.append(e)
+                if missing:
+                    batch = await self.embedding_provider.embed([e.content or "" for e in missing],
+                                                                purpose="index_event")
+                    for e, vector in zip(missing, batch.vectors):
+                        self._event_vectors[(tenant_id, e.event_id)] = vector
+                        if self.store is not None:
+                            self.store.save_vector(tenant_id, e.event_id, model, vector)
+                q = await self._query_vector(query)
+                if q is None:
+                    raise RuntimeError("no query vector")
+                scores = [self._cosine_similarity(q, self._event_vectors[(tenant_id, e.event_id)]) for e in events]
+            except Exception:
+                scores = None  # degrade to lexical
+        if scores is None:
+            q_tokens = self._tokens(query)
+            scores = [self._lexical_score(q_tokens, e.content or "") for e in events]
+        ranked = sorted(zip(scores, range(len(events))), key=lambda x: (-x[0], -x[1]))  # ties: newest first
+        return [events[i] for _, i in ranked[:k]]
+
+    async def _query_vector(self, query: str) -> Optional[List[float]]:
+        """Embeds the query once, even when summaries and exact messages are both ranked for it."""
+        if self._last_query is None or self._last_query[0] != query:
+            batch = await self.embedding_provider.embed([query], purpose="search_query")
+            if not batch.vectors:
+                return None
+            self._last_query = (query, batch.vectors[0])
+        return self._last_query[1]
+
+    async def _model_name(self) -> str:
+        if self._model is None:
+            self._model = (await self.embedding_provider.metadata()).model_name
+        return self._model
+
+    async def _restore_vectors(self, tenant_id: str) -> None:
+        """Loads stored summary vectors, embedding any that are missing for the current model."""
+        if self.store is None or self.embedding_provider is None:
+            return
+        todo = [ep for ep_id, ep in self._episodes.items()
+                if ep.tenant_id == tenant_id and ep_id not in self._summary_vectors]
+        if not todo:
+            return
+        try:
+            model = await self._model_name()
+            missing = []
+            for ep in todo:
+                saved = self.store.load_vector(tenant_id, ep.episode_id, model)
+                if saved:
+                    self._summary_vectors[ep.episode_id] = saved
+                else:
+                    missing.append(ep)
+            if missing:
+                batch = await self.embedding_provider.embed([ep.summary_text for ep in missing],
+                                                            purpose="index_summary")
+                for ep, vector in zip(missing, batch.vectors):
+                    self._summary_vectors[ep.episode_id] = vector
+                    self.store.save_vector(tenant_id, ep.episode_id, model, vector)
+        except Exception:
+            return  # those episodes are still searchable lexically
 
     @staticmethod
     def _tokens(text: str) -> set:

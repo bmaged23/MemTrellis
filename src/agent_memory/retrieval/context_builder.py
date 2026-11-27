@@ -109,15 +109,24 @@ class UnifiedSTMContextBuilder:
 
         # 3. Inject original evidence fallback (Depth D3)
         if fallback_events and remaining_budget > 30:
-            fb_lines = [f"[Exact Evidence evt={e.event_id}]: {e.content}" for e in fallback_events]
+            fb_lines, fitted = [], []
+            for e in fallback_events:
+                line = f"[Exact Evidence evt={e.event_id}]: {e.content}"
+                block = "<original_evidence>\n" + "\n".join(fb_lines + [line]) + "\n</original_evidence>"
+                if self.token_counter.count_text(block, model=model) <= remaining_budget:
+                    fb_lines.append(line)
+                    fitted.append(e)
+                else:
+                    manifest.omitted_event_ids.append(e.event_id)
+                    manifest.omission_reasons[e.event_id] = "evidence_budget_overflow"
             fb_block = "<original_evidence>\n" + "\n".join(fb_lines) + "\n</original_evidence>"
             fb_tokens = self.token_counter.count_text(fb_block, model=model)
-            if fb_tokens <= remaining_budget:
+            if fitted and fb_tokens <= remaining_budget:
                 final_messages.append({"role": "system", "content": fb_block})
                 manifest.memory_tokens += fb_tokens
                 manifest.used_tokens += fb_tokens
                 remaining_budget -= fb_tokens
-                manifest.included_event_ids.extend([e.event_id for e in fallback_events])
+                manifest.included_event_ids.extend([e.event_id for e in fitted])
 
         # 4. Inject recent conversation turns: newest first until the budget is full, shown oldest first.
         #    A tool call and its outputs are one unit, and the window stays contiguous.

@@ -16,8 +16,7 @@ class AutoEpisodeIndexer:
     so no model is required. Events are re-read from the ledger at flush time, so tombstoned events
     are never summarized.
 
-    State (what has been processed) is in memory, like the search index it feeds: after a restart
-    call `note()` for each conversation to rebuild from the ledger.
+    Progress is derived from the stored episodes, so a restart continues where it stopped.
     """
 
     PAGE = 500
@@ -62,7 +61,9 @@ class AutoEpisodeIndexer:
     async def _flush_one(self, key: Tuple[str, str], force: bool, topic: Optional[str]) -> List[Episode]:
         tenant_id, conversation_id = key
         created: List[Episode] = []
-        cursor = self._next_ordinal.get(key, 0)
+        cursor = self._next_ordinal.get(key)
+        if cursor is None:  # after a restart, continue after the last stored episode
+            cursor = self.dual_index.indexed_up_to(tenant_id, conversation_id)
         group: List[Event] = []
         tokens = 0
         while True:
