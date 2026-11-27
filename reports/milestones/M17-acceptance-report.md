@@ -1,5 +1,7 @@
 # M17 Acceptance Report — Optional Extensions
 
+> **Update 2026-11-28:** this report describes 2026-11-27. Current state: [STATUS-2026-11-28.md](STATUS-2026-11-28.md).
+
 | Field | Value |
 |-------|-------|
 | **Status** | ⚠️ PARTIAL — compatibility adapters delivered; evidence-gated research items intentionally NOT built |

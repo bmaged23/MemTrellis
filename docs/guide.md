@@ -59,6 +59,10 @@ With a file `db_path`, messages, episodes and embeddings are all saved and reuse
 tied to the embedding model's name; changing models re-embeds.
 `await engine.build_context(...)` returns `(messages, manifest)`; the manifest lists what was included or omitted and why.
 
+### Known weakness: chains of facts
+Retrieval runs one search per query. For questions that need several linked facts, the later links often are not found
+(see the MemoryAgentBench results in `reports/milestones/STATUS-2026-11-28.md`).
+
 ## 4. LTM and adaptive retrieval (L4/L5)
 Promote facts with `LTMStore.promote_fact` (see `LTMPromotionRouter` for policy). `AdaptiveRetriever.retrieve_adaptive`
 tries exact lookup first, then hybrid search, escalates for verbatim requests, and **abstains** when nothing is relevant.

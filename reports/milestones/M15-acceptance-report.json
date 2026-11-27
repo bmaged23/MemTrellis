@@ -30,5 +30,6 @@
     "D3 fallback O(n) scan",
     "projections in-memory, rebuilt from ledger",
     "disk-full simulated via trigger"
-  ]
+  ],
+  "superseded_status": "reports/milestones/STATUS-2026-11-28.md"
 }

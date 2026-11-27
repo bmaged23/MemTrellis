@@ -1,0 +1,309 @@
+{
+ "NOTE": "Report the retrieval figures only. The run stopped after 10 of 200 answers (daily rate limit); that is too few for an answer-accuracy figure.",
+ "label": "MemoryAgentBench Conflict_Resolution, own setup and scorer - not an official score",
+ "timestamp": "2026-11-27T23:48:07.421979+00:00",
+ "answer_model": "qwen/qwen3.8-27b",
+ "top_k": 20,
+ "embedding_model": "Qwen3-Embedding-0.6B",
+ "prompt": "Answer the question using only the numbered facts below, even where they differ from what you know. Facts with a larger serial number are newer and replace older facts about the same thing. The question may need several facts chained together. Reply with the answer only, as short as possible. If the facts are not enough, reply: unknown.",
+ "stopped": "qwen/qwen3.8-27b: rate limit asks to wait 190s",
+ "tokens_this_run": 4499,
+ "overall": {
+  "n": 10,
+  "share": 0.2
+ },
+ "by_group": {
+  "single_hop": {
+   "accuracy": {
+    "n": 4,
+    "share": 0.5
+   },
+   "accuracy_when_answer_text_retrieved": {
+    "n": 4,
+    "share": 0.5
+   }
+  },
+  "multi_hop": {
+   "accuracy": {
+    "n": 6,
+    "share": 0.0
+   },
+   "accuracy_when_answer_text_retrieved": {
+    "n": 2,
+    "share": 0.0
+   }
+  }
+ },
+ "by_context": {
+  "factconsolidation_mh_6k": {
+   "facts": 455,
+   "accuracy": {
+    "n": 2,
+    "share": 0.0
+   },
+   "answer_text_retrieved_all_questions": {
+    "top10": {
+     "n": 100,
+     "share": 0.37
+    },
+    "top20": {
+     "n": 100,
+     "share": 0.56
+    },
+    "top50": {
+     "n": 100,
+     "share": 0.74
+    }
+   }
+  },
+  "factconsolidation_mh_32k": {
+   "facts": 2310,
+   "accuracy": {
+    "n": 2,
+    "share": 0.0
+   },
+   "answer_text_retrieved_all_questions": {
+    "top10": {
+     "n": 100,
+     "share": 0.21
+    },
+    "top20": {
+     "n": 100,
+     "share": 0.31
+    },
+    "top50": {
+     "n": 100,
+     "share": 0.5
+    }
+   }
+  },
+  "factconsolidation_mh_64k": {
+   "facts": 4580,
+   "accuracy": {
+    "n": 1,
+    "share": 0.0
+   },
+   "answer_text_retrieved_all_questions": {
+    "top10": {
+     "n": 100,
+     "share": 0.17
+    },
+    "top20": {
+     "n": 100,
+     "share": 0.26
+    },
+    "top50": {
+     "n": 100,
+     "share": 0.43
+    }
+   }
+  },
+  "factconsolidation_mh_262k": {
+   "facts": 18332,
+   "accuracy": {
+    "n": 1,
+    "share": 0.0
+   },
+   "answer_text_retrieved_all_questions": {
+    "top10": {
+     "n": 100,
+     "share": 0.13
+    },
+    "top20": {
+     "n": 100,
+     "share": 0.17
+    },
+    "top50": {
+     "n": 100,
+     "share": 0.26
+    }
+   }
+  },
+  "factconsolidation_sh_6k": {
+   "facts": 455,
+   "accuracy": {
+    "n": 1,
+    "share": 1.0
+   },
+   "answer_text_retrieved_all_questions": {
+    "top10": {
+     "n": 100,
+     "share": 1.0
+    },
+    "top20": {
+     "n": 100,
+     "share": 1.0
+    },
+    "top50": {
+     "n": 100,
+     "share": 1.0
+    }
+   }
+  },
+  "factconsolidation_sh_32k": {
+   "facts": 2310,
+   "accuracy": {
+    "n": 1,
+    "share": 1.0
+   },
+   "answer_text_retrieved_all_questions": {
+    "top10": {
+     "n": 100,
+     "share": 1.0
+    },
+    "top20": {
+     "n": 100,
+     "share": 1.0
+    },
+    "top50": {
+     "n": 100,
+     "share": 1.0
+    }
+   }
+  },
+  "factconsolidation_sh_64k": {
+   "facts": 4580,
+   "accuracy": {
+    "n": 1,
+    "share": 0.0
+   },
+   "answer_text_retrieved_all_questions": {
+    "top10": {
+     "n": 100,
+     "share": 1.0
+    },
+    "top20": {
+     "n": 100,
+     "share": 1.0
+    },
+    "top50": {
+     "n": 100,
+     "share": 1.0
+    }
+   }
+  },
+  "factconsolidation_sh_262k": {
+   "facts": 18332,
+   "accuracy": {
+    "n": 1,
+    "share": 0.0
+   },
+   "answer_text_retrieved_all_questions": {
+    "top10": {
+     "n": 100,
+     "share": 1.0
+    },
+    "top20": {
+     "n": 100,
+     "share": 1.0
+    },
+    "top50": {
+     "n": 100,
+     "share": 1.0
+    }
+   }
+  }
+ },
+ "per_question": [
+  {
+   "id": "factconsolidation_mh_6k:79",
+   "source": "factconsolidation_mh_6k",
+   "correct": false,
+   "answer": "unknown",
+   "reference": [
+    "rugby"
+   ],
+   "answer_text_retrieved": true
+  },
+  {
+   "id": "factconsolidation_mh_32k:79",
+   "source": "factconsolidation_mh_32k",
+   "correct": false,
+   "answer": "unknown",
+   "reference": [
+    "Edinburgh"
+   ],
+   "answer_text_retrieved": false
+  },
+  {
+   "id": "factconsolidation_mh_64k:79",
+   "source": "factconsolidation_mh_64k",
+   "correct": false,
+   "answer": "unknown",
+   "reference": [
+    "Antarctica"
+   ],
+   "answer_text_retrieved": false
+  },
+  {
+   "id": "factconsolidation_mh_262k:79",
+   "source": "factconsolidation_mh_262k",
+   "correct": false,
+   "answer": "unknown",
+   "reference": [
+    "Vienna"
+   ],
+   "answer_text_retrieved": true
+  },
+  {
+   "id": "factconsolidation_sh_6k:79",
+   "source": "factconsolidation_sh_6k",
+   "correct": true,
+   "answer": "Prague",
+   "reference": [
+    "Prague"
+   ],
+   "answer_text_retrieved": true
+  },
+  {
+   "id": "factconsolidation_sh_32k:79",
+   "source": "factconsolidation_sh_32k",
+   "correct": true,
+   "answer": "basketball",
+   "reference": [
+    "basketball"
+   ],
+   "answer_text_retrieved": true
+  },
+  {
+   "id": "factconsolidation_sh_64k:79",
+   "source": "factconsolidation_sh_64k",
+   "correct": false,
+   "answer": "unknown",
+   "reference": [
+    "Spanish"
+   ],
+   "answer_text_retrieved": true
+  },
+  {
+   "id": "factconsolidation_sh_262k:79",
+   "source": "factconsolidation_sh_262k",
+   "correct": false,
+   "answer": "unknown",
+   "reference": [
+    "defenceman"
+   ],
+   "answer_text_retrieved": true
+  },
+  {
+   "id": "factconsolidation_mh_6k:32",
+   "source": "factconsolidation_mh_6k",
+   "correct": false,
+   "answer": "unknown",
+   "reference": [
+    "North America"
+   ],
+   "answer_text_retrieved": false
+  },
+  {
+   "id": "factconsolidation_mh_32k:32",
+   "source": "factconsolidation_mh_32k",
+   "correct": false,
+   "answer": "unknown",
+   "reference": [
+    "Ernst Heinkel"
+   ],
+   "answer_text_retrieved": false
+  }
+ ]
+}

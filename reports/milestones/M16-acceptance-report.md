@@ -1,5 +1,7 @@
 # M16 Acceptance Report — Documentation, API Polish and Release Readiness
 
+> **Update 2026-11-28:** this report describes 2026-11-27. Current state: [STATUS-2026-11-28.md](STATUS-2026-11-28.md).
+
 | Field | Value |
 |-------|-------|
 | **Status** | ✅ ACCEPTED for *pre-release packaging*; ❌ **public benchmark report NOT delivered** (see below) |

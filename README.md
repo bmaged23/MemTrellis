@@ -1,81 +1,110 @@
 # MemTrellis
 
-A modular memory layer for AI agents: an append-only, hash-chained event ledger with structured facts,
-episode summaries, long-term memory and adaptive retrieval on top. Pure Python, zero runtime dependencies
-(SQLite from the standard library), provider-neutral, and fully usable offline.
+A memory layer for AI agents. It keeps every message in an append-only, hash-chained ledger and builds on it:
+structured facts, episode summaries, exact-text retrieval and token-bounded prompts. Plain Python with **no required
+dependencies** (SQLite from the standard library), works with any language or embedding model through small interfaces,
+and runs fully offline.
 
-> **Status: alpha (`0.1.0.dev0`).** Everything runs against fake/mock providers. There is **no shipped adapter for a
-> real LLM or embedding service**, and **no public benchmark scores** (see [Benchmarks](#benchmarks)).
-> The API may change before 1.0.
+> **Status: alpha (`0.1.0.dev0`).** The API may change before 1.0. Real models have been tried in small live tests
+> (Groq chat models, a local Qwen embedding model); the automated tests use stand-ins only.
+> Current state and open gaps: [`reports/milestones/STATUS-2026-11-28.md`](reports/milestones/STATUS-2026-11-28.md).
 
 ## Install
 
 ```bash
-pip install .            # from a checkout; not yet published to PyPI
+pip install .            # from a checkout; not published to PyPI
+pip install '.[hf]'      # optional: local Hugging Face embedding models
 python -m agent_memory smoke
 ```
 
-## 5-minute quickstart
+## Quickstart (offline, no model)
 
 ```python
 import asyncio
 from agent_memory.api.engine import MemoryEngine
 
-engine = MemoryEngine(db_path="memory.db")          # ":memory:" for tests
-engine.ingest("acme", "alice", "conv-1", "user", "We deploy billing to PostgreSQL 16.")
+async def main():
+    engine = MemoryEngine(db_path="memory.db")          # ":memory:" for tests
+    engine.ingest("acme", "alice", "conv-1", "user", "We deploy billing to PostgreSQL 16.")
+    await engine.close_episodes("acme")                 # index the last partial episode
+    messages, manifest = await engine.build_context("acme", "conv-2", query="what exactly did I say about billing?")
+    print(messages, manifest.used_tokens, "/", manifest.total_budget)
+    engine.close()
 
-messages, manifest = asyncio.run(engine.build_context("acme", "conv-1", query="what database?"))
-print(manifest.used_tokens, "/", manifest.total_budget)   # context is always token-bounded
+asyncio.run(main())
 ```
 
-Runnable examples (all offline): [`examples/l1_core_stm.py`](examples/l1_core_stm.py),
-[`examples/l3_semantic_facts.py`](examples/l3_semantic_facts.py),
-[`examples/l5_adaptive_retrieval.py`](examples/l5_adaptive_retrieval.py). More in [`docs/guide.md`](docs/guide.md).
+## With models
 
-## What you get
+```python
+from agent_memory.api.engine import MemoryEngine
+from agent_memory.integrations.hf_embeddings import HuggingFaceEmbeddings
+from agent_memory.integrations.openai_compat import BudgetTriplet, OpenAICompatibleLLM
 
-| Level | Capability | Needs a model? |
-|-------|-----------|----------------|
-| L1 | Exact turn ledger, tamper-evident hash chain, bounded context | No |
-| L2 | Episode boundaries and summaries | Summarizer (fake provided) |
-| L3 | Fact extraction, reconcile (`ADD`/`SUPERSEDE`/`REVIEW`/`SKIP`), as-of queries | Extractor (fake provided) |
-| L4 | Relations, durable cross-conversation LTM, project scopes | Optional embeddings |
-| L5 | Fast-path / hybrid / evidence escalation, abstention, counterfactual traces | Optional embeddings |
+llm = OpenAICompatibleLLM("https://api.groq.com/openai/v1", "qwen/qwen3.8-27b", API_KEY,
+                          BudgetTriplet(max_requests=1000, max_tokens=500_000, max_estimated_spend_usd=5.0),
+                          enabled=True)                  # cloud calls are off unless you enable them
+engine = MemoryEngine(db_path="memory.db", llm_provider=llm, embedding_provider=HuggingFaceEmbeddings())
+```
 
-Security is not optional: tenant isolation on every read, PII redaction, prompt-injection guard, and deletion that
-cascades through facts, LTM, outbox and indexes with canary verification. See [`docs/threat-model.md`](docs/threat-model.md).
+With a model, facts and summaries are produced automatically (**this spends tokens**). Any object implementing
+`LLMProvider`, `EmbeddingProvider` or `TokenCounter` (`agent_memory.core.protocols`) works.
 
-## Bring your own provider
+## What happens automatically
 
-`LLMProvider`, `EmbeddingProvider` and `TokenCounter` are `typing.Protocol`s in `agent_memory.core.protocols`.
-Implement them for your vendor; the test suite never needs network access or API keys.
-`MemoryEngine(llm_provider=..., embedding_provider=...)` - **both optional**: without an embedder, search is lexical.
-See [Embeddings are optional](docs/guide.md#10-embeddings-are-optional) (recommended model: `Qwen3-Embedding-0.6B`).
+| You call | The engine does |
+|---|---|
+| `ingest` | Stores the message; marks it for indexing and (with a model) fact extraction |
+| `retrieve` / `build_context` | Chooses facts, summaries or original messages; builds a prompt within the token budget |
+| `start_background_indexing` | Summarizes, embeds and extracts as messages arrive (async applications) |
+| `session(tenant, user, project)` | Returns a handle locked to that scope; its `delete_event` also removes derived data |
 
-## Known limits (measured, see `reports/milestones/M15-acceptance-report.md`)
+| Needed | Without a model | With a model / embedder |
+|---|---|---|
+| Search | BM25 keyword ranking | Embedding similarity |
+| Summaries | The original text | Written by the model |
+| Facts | You commit them yourself | Extracted automatically |
+| Choosing what to retrieve | Phrase rules (English by default, configurable) | Model decides when rules are unsure |
 
-- Prefer **one process per worker**. Threads sharing one interpreter degraded sharply in our measurements
-  (write p50 0.11 ms with 1 thread vs 8.5 ms with 8).
-- The exact-evidence (D3) fallback is a linear scan: ~22 ms p95 at 10k turns.
-- Search projections are in-memory and rebuilt from the ledger after restart.
+**You connect these yourself:** the long-term store and promotion router, the adaptive (L5) retriever, relations, the
+index outbox and worker, and backups.
 
-## Benchmarks
+## Security
 
-Retrieval on LongMemEval-S (470 questions, own scorer, retrieval only): see
-[the guide](docs/guide.md#longmemeval-s-cleaned-session-retrieval-470-answerable-questions). No answer-accuracy scores yet.
+Retrieved memory is sent as escaped, **untrusted data**, never as a system instruction. Suspected injections are
+flagged (blocking optional). Personal-data redaction is optional (`redact_pii`). Every read is scoped by tenant.
+Injection and personal-data patterns are limited (mostly English and US formats) and are not a complete defense;
+authentication is your application's job. Details: [guide, Security](docs/guide.md#8-security).
 
-`agent_memory.evaluation` contains the harness and an offline first-party fixture suite (MemoryCaseBench).
-The library's LongMemEval and MemoryAgentBench adapter classes are still **stubs**; the retrieval numbers come from
-`scripts/eval_longmemeval.py`, and MemoryAgentBench has not been run. Reproduce what exists with `pytest` and
-`python scripts/run_m15_certification.py` (latency/recovery numbers for the storage layer on the stated hardware only).
+## Measured results
+
+Own scripts and scorers; **none of these are official benchmark scores**. Details in [the guide](docs/guide.md).
+
+| Test | Result |
+|---|---|
+| LongMemEval-S: all correct sessions in top 5 (470 questions) | BM25 81.9%, embeddings 92.1% |
+| LongMemEval-S: all evidence messages selected (278 held-out) | 84.9% with default settings |
+| LongMemEval-S: answers from original messages (44 questions) | 39 correct (89%); small sample |
+| MemoryAgentBench conflict facts: answer text in top 20 (retrieval only) | one-step 100%; multi-step 56% to 17% as facts grow from 455 to 18,332 |
+
+Embeddings: `Qwen3-Embedding-0.6B`; answers: `qwen3.8-27b`, judged by another model. Summary-based answering has not
+been measured. The library's `LongMemEval` / `MemoryAgentBench` adapter classes are still stubs; the numbers come from
+`scripts/`.
+
+## Known limits
+
+- Prefer **one process per worker**: threads sharing one interpreter degraded sharply in measurements.
+- Embedding search compares vectors one by one in Python, so it slows as history grows into many thousands of items.
+- Multi-step questions that need chains of facts retrieve poorly: one search cannot follow a chain.
+- Pre-1.0: no schema migration tool ([migration notes](docs/migration.md)).
 
 ## Development
 
 ```bash
 python -m venv .venv && . .venv/bin/activate && pip install -e '.[dev]'
-pytest                                  # fully offline
-python scripts/check_licenses.py        # no runtime dependencies, license metadata consistent
+pytest                                   # offline, no credentials
+ruff check . && mypy src --python-version 3.10 --ignore-missing-imports
+python scripts/check_licenses.py
 ```
 
-See [CHANGELOG.md](CHANGELOG.md), [docs/operator-playbook.md](docs/operator-playbook.md) and
-[docs/migration.md](docs/migration.md). MIT licensed.
+[Guide](docs/guide.md) · [Operator playbook](docs/operator-playbook.md) · [Changelog](CHANGELOG.md) · MIT licensed.

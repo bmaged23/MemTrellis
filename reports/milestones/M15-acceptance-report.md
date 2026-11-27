@@ -1,5 +1,7 @@
 # M15 Acceptance Report — Reliability, Performance and Stress Certification
 
+> **Update 2026-11-28:** this report describes 2026-11-27. Current state: [STATUS-2026-11-28.md](STATUS-2026-11-28.md).
+
 | Field | Value |
 |-------|-------|
 | **Status** | ✅ ACCEPTED (with documented constraints — see below) |
