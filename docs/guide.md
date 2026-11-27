@@ -75,10 +75,10 @@ The rule-based extraction fallback and pronoun rewriting are not configurable ye
 affects search ranking only, not any of these.
 
 ## 8. Embeddings are optional
-- **No embedding provider (the default):** episode search uses lexical token overlap. No model, no network.
+- **No embedding provider (the default):** episode search uses BM25 keyword ranking. No model, no network.
 - **With a provider:** episode summaries and queries are embedded and ranked by cosine similarity.
 - **If the provider fails** (outage, 429, timeout): indexing keeps the episode (lexically searchable) and queries
-  fall back to lexical search instead of raising.
+  fall back to BM25 instead of raising.
 - Changing embedding models: use `EmbeddingMigrationEngine` (see `docs/migration.md`).
 
 ### Recommended embedding model: `Qwen/Qwen3-Embedding-0.6B` (1024 dimensions)
@@ -91,7 +91,7 @@ unanswerable queries; not a public benchmark), GTX 1660 Ti, float32, about 2.3 G
 
 | Search | Recall@1 | Recall@3 | MRR |
 |---|---|---|---|
-| Lexical (no model) | 0.375 | 0.417 | 0.426 |
+| Earlier word matching | 0.375 | 0.417 | 0.426 |
 | Embedding, with query instruction (default) | 0.917 | 1.000 | 0.958 |
 | Embedding, `query_prefix=""` | 1.000 | 1.000 | 1.000 |
 
@@ -104,10 +104,16 @@ session (about 2.5% of sessions truncated), float32, GTX 1660 Ti. No answers are
 
 | Search | Any gold @1 | Any gold @5 | All gold @5 | All gold @10 | MRR |
 |---|---|---|---|---|---|
-| Built-in word matching | 0.623 | 0.830 | 0.621 | 0.723 | 0.714 |
-| BM25 (script baseline, not in the library) | 0.830 | 0.953 | 0.819 | 0.889 | 0.884 |
+| Earlier word matching (since replaced) | 0.623 | 0.830 | 0.621 | 0.723 | 0.714 |
+| BM25 (no model) | 0.830 | 0.953 | 0.819 | 0.889 | 0.884 |
 | Embedding, with query instruction | 0.889 | 0.975 | 0.921 | 0.966 | 0.930 |
 | Embedding, no instruction | 0.815 | 0.957 | 0.847 | 0.940 | 0.880 |
+| Hybrid (embedding + BM25 fusion) | 0.896 | 0.966 | 0.887 | 0.945 | 0.931 |
+
+BM25 is now the library's model-free search (it replaced word matching). Hybrid is **off by default**: against
+embeddings alone it was no better on any-gold@1 (-0.019 to +0.032) and worse on all-gold@5 (-0.060 to -0.009). It helped
+single-session-user questions and hurt preference and multi-session ones. Enable with
+`engine.dual_index.hybrid = True` and compare on your data. Results: `reports/benchmarks/longmemeval-s-retrieval-hybrid.json`.
 
 Embedding minus BM25, paired bootstrap 95% interval: +0.026 to +0.094 (any @1), +0.070 to +0.136 (all @5).
 BM25 was still ahead on single-session-user questions (0.938 vs 0.828 any @1).

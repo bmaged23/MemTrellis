@@ -114,7 +114,7 @@ class AdaptiveRetriever:
         episodes_scored = await self.dual_index.search_episodes(tenant_id, query, k=5)
         stage2_latency = (time.perf_counter() - stage2_start) * 1000.0
 
-        top_score = episodes_scored[0][1] if episodes_scored else 0.0
+        top_score = max((score for _, score in episodes_scored), default=0.0)
 
         # Check for abstention if no matching evidence exists
         if top_score < self.abstention_threshold and not exact_facts:

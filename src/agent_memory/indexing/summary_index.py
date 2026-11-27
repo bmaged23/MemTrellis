@@ -1,25 +1,30 @@
 """Dual search index: summary embeddings and full-text fallback to original events."""
 
 import math
-import re
 from typing import Any, Dict, List, Optional, Tuple
 
 from agent_memory.core.models import Episode, Event
 from agent_memory.core.protocols import EmbeddingProvider
+from agent_memory.indexing.ranking import bm25_scores, reciprocal_rank_fusion
 
 
 class DualEpisodeIndex:
     """
     Embeddings are OPTIONAL. With no provider (or if the provider fails at query time) episode search
-    falls back to lexical token overlap, so the index never requires a model to function.
+    falls back to BM25 keyword search, so the index never requires a model to function.
 
     Maintains dual search projections:
     1. Dense vector + lexical search over episode summaries.
     2. Exact-token / full-text fallback over original canonical events (Depth D3).
     """
 
-    def __init__(self, embedding_provider: Optional[EmbeddingProvider] = None, store: Any = None) -> None:
-        """store: optional SQLiteEpisodeStore so episodes and vectors survive a restart."""
+    def __init__(self, embedding_provider: Optional[EmbeddingProvider] = None, store: Any = None,
+                 hybrid: bool = False) -> None:
+        """
+        store: optional SQLiteEpisodeStore so episodes and vectors survive a restart.
+        hybrid: with an embedder, order results by fusing the embedding and BM25 rankings.
+        """
+        self.hybrid = hybrid
         self.embedding_provider = embedding_provider
         self.store = store
         self._model: Optional[str] = None
@@ -104,19 +109,20 @@ class DualEpisodeIndex:
             except Exception:
                 q_vec = None  # degrade to lexical rather than fail the read
 
-        scored: List[Tuple[Episode, float]] = []
-        q_tokens = self._tokens(query)
-        for ep_id, ep in self._episodes.items():
-            if ep.tenant_id != tenant_id:
-                continue
-            vec = self._summary_vectors.get(ep_id)
-            if q_vec is not None and vec:
-                scored.append((ep, self._cosine_similarity(q_vec, vec)))
-            else:  # no query vector, or this episode was never embedded: still searchable lexically
-                scored.append((ep, self._lexical_score(q_tokens, ep.summary_text)))
-
-        scored.sort(key=lambda x: x[1], reverse=True)
-        return scored[:k]
+        mine = {ep_id: ep for ep_id, ep in self._episodes.items() if ep.tenant_id == tenant_id}
+        keyword = bm25_scores(query, {ep_id: ep.summary_text for ep_id, ep in mine.items()})
+        dense = {}
+        if q_vec is not None:
+            dense = {ep_id: self._cosine_similarity(q_vec, self._summary_vectors[ep_id])
+                     for ep_id in mine if ep_id in self._summary_vectors}
+        # an episode without a vector (or no query vector) is still scored by keywords
+        scores = {ep_id: dense.get(ep_id, keyword[ep_id]) for ep_id in mine}
+        order = scores
+        if self.hybrid and dense:
+            order = reciprocal_rank_fusion(dense, {i: v for i, v in keyword.items() if v > 0})
+        ranked = sorted(mine, key=lambda i: order.get(i, 0.0), reverse=True)[:k]
+        # the returned score is the similarity (not the fused rank score), so thresholds keep their meaning
+        return [(mine[i], scores[i]) for i in ranked]
 
     async def rank_events(self, tenant_id: str, query: str, events: List[Event], k: int) -> List[Event]:
         """
@@ -151,11 +157,17 @@ class DualEpisodeIndex:
                 scores = [self._cosine_similarity(q, self._event_vectors[(tenant_id, e.event_id)]) for e in events]
             except Exception:
                 scores = None  # degrade to lexical
+        keyword = None
+        if scores is None or self.hybrid:
+            keyword = bm25_scores(query, {i: e.content or "" for i, e in enumerate(events)})
         if scores is None:
-            q_tokens = self._tokens(query)
-            scores = [self._lexical_score(q_tokens, e.content or "") for e in events]
-        ranked = sorted(zip(scores, range(len(events))), key=lambda x: (-x[0], -x[1]))  # ties: newest first
-        return [events[i] for _, i in ranked[:k]]
+            order = keyword
+        elif self.hybrid:
+            order = reciprocal_rank_fusion(dict(enumerate(scores)), {i: v for i, v in keyword.items() if v > 0})
+        else:
+            order = dict(enumerate(scores))
+        ranked = sorted(range(len(events)), key=lambda i: (-order.get(i, 0.0), -i))  # ties: newest first
+        return [events[i] for i in ranked[:k]]
 
     async def _query_vector(self, query: str) -> Optional[List[float]]:
         """Embeds the query once, even when summaries and exact messages are both ranked for it."""
@@ -196,16 +208,6 @@ class DualEpisodeIndex:
                     self.store.save_vector(tenant_id, ep.episode_id, model, vector)
         except Exception:
             return  # those episodes are still searchable lexically
-
-    @staticmethod
-    def _tokens(text: str) -> set:
-        return {t for t in re.findall(r"\w+", text.lower()) if len(t) > 2}
-
-    def _lexical_score(self, q_tokens: set, doc_text: str) -> float:
-        """Fraction of query tokens present in the document (0..1)."""
-        if not q_tokens:
-            return 0.0
-        return len(q_tokens & self._tokens(doc_text)) / len(q_tokens)
 
     def fallback_search_original_events(
         self,

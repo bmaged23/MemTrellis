@@ -11,7 +11,6 @@ script, not the official LongMemEval scorer.
 import asyncio
 import hashlib
 import json
-import math
 import random
 import re
 import sys
@@ -25,6 +24,7 @@ sys.path.insert(0, str(ROOT / "src"))
 
 from agent_memory.core.models import Episode  # noqa: E402
 from agent_memory.core.protocols import EmbeddingBatch  # noqa: E402
+from agent_memory.indexing.ranking import bm25_scores, reciprocal_rank_fusion  # noqa: E402
 from agent_memory.indexing.summary_index import DualEpisodeIndex  # noqa: E402
 from agent_memory.integrations.hf_embeddings import QWEN_QUERY_PREFIX, HuggingFaceEmbeddings  # noqa: E402
 
@@ -46,26 +46,6 @@ class Cached:
 
 def session_text(session: list) -> str:
     return "\n".join(m["content"] for m in session if m["role"] == "user")
-
-
-def words(text: str) -> list:
-    return re.findall(r"\w+", text.lower())
-
-
-def bm25(query: str, docs: dict, k1: float = 1.5, b: float = 0.75) -> list:
-    toks = {d: Counter(words(t)) for d, t in docs.items()}
-    lengths = {d: sum(c.values()) for d, c in toks.items()}
-    avg = sum(lengths.values()) / len(lengths) or 1.0
-    df = Counter(w for c in toks.values() for w in c)
-    scores = {}
-    for d, c in toks.items():
-        s = 0.0
-        for w in set(words(query)):
-            if w in c:
-                idf = math.log(1 + (len(docs) - df[w] + 0.5) / (df[w] + 0.5))
-                s += idf * c[w] * (k1 + 1) / (c[w] + k1 * (1 - b + b * lengths[d] / avg))
-        scores[d] = s
-    return sorted(scores.items(), key=lambda x: x[1], reverse=True)
 
 
 async def ranked_by_index(index: DualEpisodeIndex, query: str, docs: dict) -> list:
@@ -153,10 +133,13 @@ async def main(data_path: str, model_path: str, limit: int = 0) -> int:
     per_q = []
     for x, docs in zip(data, docs_per_q):
         gold = set(x["answer_session_ids"]) & set(docs)
-        runs = {"lexical": await ranked_by_index(DualEpisodeIndex(), x["question"], docs),
-                "bm25": bm25(x["question"], docs)}
+        keyword = bm25_scores(x["question"], docs)
+        runs = {"bm25": await ranked_by_index(DualEpisodeIndex(), x["question"], docs)}
         for name, vec in variants.items():
             runs[name] = await ranked_by_index(DualEpisodeIndex(Cached(vec)), x["question"], docs)
+        # same fusion as DualEpisodeIndex(hybrid=True)
+        fused = reciprocal_rank_fusion(dict(runs["embedding"]), {i: v for i, v in keyword.items() if v > 0})
+        runs["hybrid"] = [(d, fused.get(d, 0.0)) for d in docs]
         row = {"question_id": x["question_id"], "type": x["question_type"]}
         for name, ranked in runs.items():
             row[name] = metrics(ranked, gold)
@@ -177,13 +160,14 @@ async def main(data_path: str, model_path: str, limit: int = 0) -> int:
     }
     # paired bootstrap 95% CI: embedding minus BM25
     rng = random.Random(7)
-    report["embedding_minus_bm25_ci95"] = {}
-    for m in ("recall_any@1", "recall_all@5", "mrr"):
-        d = [q["embedding"][m] - q["bm25"][m] for q in per_q]
-        boot = sorted(sum(rng.choices(d, k=len(d))) / len(d) for _ in range(5000))
-        report["embedding_minus_bm25_ci95"][m] = [round(sum(d) / len(d), 4), round(boot[125], 4), round(boot[4875], 4)]
+    for first, second in (("embedding", "bm25"), ("hybrid", "embedding")):
+        table = report[f"{first}_minus_{second}_ci95"] = {}
+        for m in ("recall_any@1", "recall_all@5", "mrr"):
+            d = [q[first][m] - q[second][m] for q in per_q]
+            boot = sorted(sum(rng.choices(d, k=len(d))) / len(d) for _ in range(5000))
+            table[m] = [round(sum(d) / len(d), 4), round(boot[125], 4), round(boot[4875], 4)]
     suffix = f"-sample{limit}" if limit else ""
-    dest = ROOT / "reports" / "benchmarks" / f"longmemeval-s-retrieval{suffix}.json"
+    dest = ROOT / "reports" / "benchmarks" / f"longmemeval-s-retrieval-hybrid{suffix}.json"
     dest.write_text(json.dumps({**report, "per_question": per_q}, indent=1))
     print(json.dumps(report, indent=1))
     return 0
