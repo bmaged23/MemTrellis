@@ -1,0 +1,1279 @@
+{
+ "label": "LOCAL model, synthetic first-party set",
+ "dataset": "paraphrase_v1.json",
+ "note": "Synthetic first-party retrieval set (hand-written 2026-11-27, 20 documents, 30 queries). NOT a public benchmark; too small for general quality claims.",
+ "model": "Qwen3-Embedding-0.6B",
+ "dimension": 1024,
+ "device": "NVIDIA GeForce GTX 1660 Ti",
+ "torch": "2.14.1+cu126",
+ "dtype": "float32",
+ "model_load_seconds": 23.06,
+ "peak_gpu_memory_mb": 2282,
+ "timestamp": "2026-11-27T17:29:47.578030+00:00",
+ "summary": {
+  "lexical": {
+   "lexical": {
+    "n": 8,
+    "recall@1": 1.0,
+    "recall@3": 1.0,
+    "mrr": 1.0
+   },
+   "paraphrase": {
+    "n": 16,
+    "recall@1": 0.062,
+    "recall@3": 0.125,
+    "mrr": 0.139
+   },
+   "all_answerable": {
+    "n": 24,
+    "recall@1": 0.375,
+    "recall@3": 0.417,
+    "mrr": 0.426
+   },
+   "abstention_scores": {
+    "answerable_min": 0.0,
+    "unanswerable_max": 0.4,
+    "unanswerable_min": 0.0,
+    "unanswerable_above_0.25": 1,
+    "n_unanswerable": 6
+   }
+  },
+  "embedding": {
+   "lexical": {
+    "n": 8,
+    "recall@1": 1.0,
+    "recall@3": 1.0,
+    "mrr": 1.0
+   },
+   "paraphrase": {
+    "n": 16,
+    "recall@1": 0.875,
+    "recall@3": 1.0,
+    "mrr": 0.938
+   },
+   "all_answerable": {
+    "n": 24,
+    "recall@1": 0.917,
+    "recall@3": 1.0,
+    "mrr": 0.958
+   },
+   "abstention_scores": {
+    "answerable_min": 0.3525,
+    "unanswerable_max": 0.33,
+    "unanswerable_min": 0.2497,
+    "unanswerable_above_0.25": 5,
+    "n_unanswerable": 6
+   }
+  },
+  "embedding_no_query_prefix": {
+   "lexical": {
+    "n": 8,
+    "recall@1": 1.0,
+    "recall@3": 1.0,
+    "mrr": 1.0
+   },
+   "paraphrase": {
+    "n": 16,
+    "recall@1": 1.0,
+    "recall@3": 1.0,
+    "mrr": 1.0
+   },
+   "all_answerable": {
+    "n": 24,
+    "recall@1": 1.0,
+    "recall@3": 1.0,
+    "mrr": 1.0
+   },
+   "abstention_scores": {
+    "answerable_min": 0.5283,
+    "unanswerable_max": 0.4353,
+    "unanswerable_min": 0.4137,
+    "unanswerable_above_0.25": 6,
+    "n_unanswerable": 6
+   }
+  }
+ },
+ "mrr_diff_embedding_minus_lexical_mean_lo_hi": [
+  0.533,
+  0.354,
+  0.708
+ ],
+ "rows": {
+  "lexical": [
+   {
+    "query": "which storage engine did we choose for billing",
+    "gold": "d01",
+    "kind": "lexical",
+    "rank": 1,
+    "top_score": 0.5714,
+    "latency_ms": 6.36,
+    "top3": [
+     "d01",
+     "d04",
+     "d02"
+    ]
+   },
+   {
+    "query": "what port does the public API listen on",
+    "gold": "d02",
+    "kind": "lexical",
+    "rank": 1,
+    "top_score": 0.5714,
+    "latency_ms": 0.16,
+    "top3": [
+     "d02",
+     "d01",
+     "d03"
+    ]
+   },
+   {
+    "query": "how long are nightly backups kept",
+    "gold": "d04",
+    "kind": "lexical",
+    "rank": 1,
+    "top_score": 0.6667,
+    "latency_ms": 0.15,
+    "top3": [
+     "d04",
+     "d08",
+     "d10"
+    ]
+   },
+   {
+    "query": "what is the monthly cloud spending cap",
+    "gold": "d09",
+    "kind": "lexical",
+    "rank": 1,
+    "top_score": 0.8333,
+    "latency_ms": 0.15,
+    "top3": [
+     "d09",
+     "d01",
+     "d02"
+    ]
+   },
+   {
+    "query": "which Android versions does the mobile app support",
+    "gold": "d12",
+    "kind": "lexical",
+    "rank": 1,
+    "top_score": 0.5,
+    "latency_ms": 0.15,
+    "top3": [
+     "d12",
+     "d01",
+     "d02"
+    ]
+   },
+   {
+    "query": "how many requests per minute does rate limiting allow",
+    "gold": "d13",
+    "kind": "lexical",
+    "rank": 1,
+    "top_score": 0.5556,
+    "latency_ms": 0.15,
+    "top3": [
+     "d13",
+     "d01",
+     "d02"
+    ]
+   },
+   {
+    "query": "must test coverage stay above a threshold",
+    "gold": "d19",
+    "kind": "lexical",
+    "rank": 1,
+    "top_score": 0.8333,
+    "latency_ms": 0.15,
+    "top3": [
+     "d19",
+     "d09",
+     "d01"
+    ]
+   },
+   {
+    "query": "which region does production run in",
+    "gold": "d03",
+    "kind": "lexical",
+    "rank": 1,
+    "top_score": 0.4,
+    "latency_ms": 0.15,
+    "top3": [
+     "d03",
+     "d01",
+     "d02"
+    ]
+   },
+   {
+    "query": "what database holds our money records",
+    "gold": "d01",
+    "kind": "paraphrase",
+    "rank": 20,
+    "top_score": 0.1667,
+    "latency_ms": 0.14,
+    "top3": [
+     "d07",
+     "d01",
+     "d02"
+    ]
+   },
+   {
+    "query": "where are our servers physically located and why",
+    "gold": "d03",
+    "kind": "paraphrase",
+    "rank": 20,
+    "top_score": 0.25,
+    "latency_ms": 0.18,
+    "top3": [
+     "d04",
+     "d08",
+     "d10"
+    ]
+   },
+   {
+    "query": "when can we not ship new versions over the holidays",
+    "gold": "d05",
+    "kind": "paraphrase",
+    "rank": 17,
+    "top_score": 0.2222,
+    "latency_ms": 0.16,
+    "top3": [
+     "d12",
+     "d20",
+     "d01"
+    ]
+   },
+   {
+    "query": "how does Alice like to be kept informed",
+    "gold": "d06",
+    "kind": "paraphrase",
+    "rank": 2,
+    "top_score": 0.1667,
+    "latency_ms": 0.2,
+    "top3": [
+     "d04",
+     "d06",
+     "d01"
+    ]
+   },
+   {
+    "query": "what caused buying something online to lag",
+    "gold": "d07",
+    "kind": "paraphrase",
+    "rank": 20,
+    "top_score": 0.1667,
+    "latency_ms": 0.16,
+    "top3": [
+     "d20",
+     "d01",
+     "d02"
+    ]
+   },
+   {
+    "query": "how do we protect login secrets",
+    "gold": "d08",
+    "kind": "paraphrase",
+    "rank": 20,
+    "top_score": 0.0,
+    "latency_ms": 0.15,
+    "top3": [
+     "d01",
+     "d02",
+     "d03"
+    ]
+   },
+   {
+    "query": "what is our budget limit for infrastructure",
+    "gold": "d09",
+    "kind": "paraphrase",
+    "rank": 20,
+    "top_score": 0.1667,
+    "latency_ms": 0.15,
+    "top3": [
+     "d01",
+     "d04",
+     "d02"
+    ]
+   },
+   {
+    "query": "when do customers receive their bills",
+    "gold": "d10",
+    "kind": "paraphrase",
+    "rank": 20,
+    "top_score": 0.0,
+    "latency_ms": 0.15,
+    "top3": [
+     "d01",
+     "d02",
+     "d03"
+    ]
+   },
+   {
+    "query": "did we decide against a dedicated caching server",
+    "gold": "d11",
+    "kind": "paraphrase",
+    "rank": 20,
+    "top_score": 0.1667,
+    "latency_ms": 0.15,
+    "top3": [
+     "d16",
+     "d01",
+     "d02"
+    ]
+   },
+   {
+    "query": "will someone with a very old handset be able to use it",
+    "gold": "d12",
+    "kind": "paraphrase",
+    "rank": 20,
+    "top_score": 0.25,
+    "latency_ms": 0.15,
+    "top3": [
+     "d11",
+     "d08",
+     "d15"
+    ]
+   },
+   {
+    "query": "what happens if a caller hammers the service too often",
+    "gold": "d13",
+    "kind": "paraphrase",
+    "rank": 20,
+    "top_score": 0.125,
+    "latency_ms": 0.17,
+    "top3": [
+     "d01",
+     "d02",
+     "d03"
+    ]
+   },
+   {
+    "query": "who gets paged for outages right now",
+    "gold": "d14",
+    "kind": "paraphrase",
+    "rank": 20,
+    "top_score": 0.1429,
+    "latency_ms": 0.19,
+    "top3": [
+     "d01",
+     "d04",
+     "d02"
+    ]
+   },
+   {
+    "query": "is there a maximum attachment size",
+    "gold": "d16",
+    "kind": "paraphrase",
+    "rank": 20,
+    "top_score": 0.0,
+    "latency_ms": 0.18,
+    "top3": [
+     "d01",
+     "d02",
+     "d03"
+    ]
+   },
+   {
+    "query": "how do employees sign in",
+    "gold": "d18",
+    "kind": "paraphrase",
+    "rank": 1,
+    "top_score": 0.3333,
+    "latency_ms": 0.18,
+    "top3": [
+     "d18",
+     "d01",
+     "d02"
+    ]
+   },
+   {
+    "query": "why might the charts show stale numbers",
+    "gold": "d20",
+    "kind": "paraphrase",
+    "rank": 17,
+    "top_score": 0.1429,
+    "latency_ms": 0.16,
+    "top3": [
+     "d01",
+     "d02",
+     "d03"
+    ]
+   },
+   {
+    "query": "how is our company homepage hosted",
+    "gold": "d17",
+    "kind": "paraphrase",
+    "rank": 20,
+    "top_score": 0.2,
+    "latency_ms": 0.15,
+    "top3": [
+     "d18",
+     "d01",
+     "d02"
+    ]
+   },
+   {
+    "query": "what is the office wifi password",
+    "gold": null,
+    "kind": "unanswerable",
+    "rank": null,
+    "top_score": 0.2,
+    "latency_ms": 0.15,
+    "top3": [
+     "d01",
+     "d02",
+     "d03"
+    ]
+   },
+   {
+    "query": "which vendor supplies our coffee machines",
+    "gold": null,
+    "kind": "unanswerable",
+    "rank": null,
+    "top_score": 0.0,
+    "latency_ms": 0.15,
+    "top3": [
+     "d01",
+     "d02",
+     "d03"
+    ]
+   },
+   {
+    "query": "how many vacation days do new hires get",
+    "gold": null,
+    "kind": "unanswerable",
+    "rank": null,
+    "top_score": 0.1429,
+    "latency_ms": 0.15,
+    "top3": [
+     "d04",
+     "d01",
+     "d02"
+    ]
+   },
+   {
+    "query": "what did we decide about the logo colour",
+    "gold": null,
+    "kind": "unanswerable",
+    "rank": null,
+    "top_score": 0.1429,
+    "latency_ms": 0.15,
+    "top3": [
+     "d01",
+     "d02",
+     "d03"
+    ]
+   },
+   {
+    "query": "when is the next shareholder meeting",
+    "gold": null,
+    "kind": "unanswerable",
+    "rank": null,
+    "top_score": 0.4,
+    "latency_ms": 0.15,
+    "top3": [
+     "d15",
+     "d01",
+     "d02"
+    ]
+   },
+   {
+    "query": "which airline do we book for conferences",
+    "gold": null,
+    "kind": "unanswerable",
+    "rank": null,
+    "top_score": 0.2,
+    "latency_ms": 0.14,
+    "top3": [
+     "d01",
+     "d04",
+     "d02"
+    ]
+   }
+  ],
+  "embedding": [
+   {
+    "query": "which storage engine did we choose for billing",
+    "gold": "d01",
+    "kind": "lexical",
+    "rank": 1,
+    "top_score": 0.8482,
+    "latency_ms": 65.87,
+    "top3": [
+     "d01",
+     "d07",
+     "d11"
+    ]
+   },
+   {
+    "query": "what port does the public API listen on",
+    "gold": "d02",
+    "kind": "lexical",
+    "rank": 1,
+    "top_score": 0.7885,
+    "latency_ms": 67.89,
+    "top3": [
+     "d02",
+     "d13",
+     "d12"
+    ]
+   },
+   {
+    "query": "how long are nightly backups kept",
+    "gold": "d04",
+    "kind": "lexical",
+    "rank": 1,
+    "top_score": 0.7015,
+    "latency_ms": 56.96,
+    "top3": [
+     "d04",
+     "d20",
+     "d01"
+    ]
+   },
+   {
+    "query": "what is the monthly cloud spending cap",
+    "gold": "d09",
+    "kind": "lexical",
+    "rank": 1,
+    "top_score": 0.8309,
+    "latency_ms": 60.86,
+    "top3": [
+     "d09",
+     "d13",
+     "d16"
+    ]
+   },
+   {
+    "query": "which Android versions does the mobile app support",
+    "gold": "d12",
+    "kind": "lexical",
+    "rank": 1,
+    "top_score": 0.7344,
+    "latency_ms": 104.6,
+    "top3": [
+     "d12",
+     "d02",
+     "d03"
+    ]
+   },
+   {
+    "query": "how many requests per minute does rate limiting allow",
+    "gold": "d13",
+    "kind": "lexical",
+    "rank": 1,
+    "top_score": 0.791,
+    "latency_ms": 69.35,
+    "top3": [
+     "d13",
+     "d09",
+     "d16"
+    ]
+   },
+   {
+    "query": "must test coverage stay above a threshold",
+    "gold": "d19",
+    "kind": "lexical",
+    "rank": 1,
+    "top_score": 0.6881,
+    "latency_ms": 64.62,
+    "top3": [
+     "d19",
+     "d09",
+     "d13"
+    ]
+   },
+   {
+    "query": "which region does production run in",
+    "gold": "d03",
+    "kind": "lexical",
+    "rank": 1,
+    "top_score": 0.5856,
+    "latency_ms": 84.2,
+    "top3": [
+     "d03",
+     "d17",
+     "d07"
+    ]
+   },
+   {
+    "query": "what database holds our money records",
+    "gold": "d01",
+    "kind": "paraphrase",
+    "rank": 1,
+    "top_score": 0.3525,
+    "latency_ms": 78.82,
+    "top3": [
+     "d01",
+     "d20",
+     "d08"
+    ]
+   },
+   {
+    "query": "where are our servers physically located and why",
+    "gold": "d03",
+    "kind": "paraphrase",
+    "rank": 2,
+    "top_score": 0.3748,
+    "latency_ms": 64.0,
+    "top3": [
+     "d17",
+     "d03",
+     "d11"
+    ]
+   },
+   {
+    "query": "when can we not ship new versions over the holidays",
+    "gold": "d05",
+    "kind": "paraphrase",
+    "rank": 1,
+    "top_score": 0.4722,
+    "latency_ms": 66.53,
+    "top3": [
+     "d05",
+     "d04",
+     "d10"
+    ]
+   },
+   {
+    "query": "how does Alice like to be kept informed",
+    "gold": "d06",
+    "kind": "paraphrase",
+    "rank": 1,
+    "top_score": 0.6189,
+    "latency_ms": 57.87,
+    "top3": [
+     "d06",
+     "d14",
+     "d20"
+    ]
+   },
+   {
+    "query": "what caused buying something online to lag",
+    "gold": "d07",
+    "kind": "paraphrase",
+    "rank": 1,
+    "top_score": 0.499,
+    "latency_ms": 69.86,
+    "top3": [
+     "d07",
+     "d20",
+     "d17"
+    ]
+   },
+   {
+    "query": "how do we protect login secrets",
+    "gold": "d08",
+    "kind": "paraphrase",
+    "rank": 1,
+    "top_score": 0.5315,
+    "latency_ms": 81.91,
+    "top3": [
+     "d08",
+     "d18",
+     "d04"
+    ]
+   },
+   {
+    "query": "what is our budget limit for infrastructure",
+    "gold": "d09",
+    "kind": "paraphrase",
+    "rank": 1,
+    "top_score": 0.4008,
+    "latency_ms": 54.83,
+    "top3": [
+     "d09",
+     "d13",
+     "d16"
+    ]
+   },
+   {
+    "query": "when do customers receive their bills",
+    "gold": "d10",
+    "kind": "paraphrase",
+    "rank": 1,
+    "top_score": 0.5575,
+    "latency_ms": 111.14,
+    "top3": [
+     "d10",
+     "d14",
+     "d20"
+    ]
+   },
+   {
+    "query": "did we decide against a dedicated caching server",
+    "gold": "d11",
+    "kind": "paraphrase",
+    "rank": 1,
+    "top_score": 0.5977,
+    "latency_ms": 55.1,
+    "top3": [
+     "d11",
+     "d17",
+     "d07"
+    ]
+   },
+   {
+    "query": "will someone with a very old handset be able to use it",
+    "gold": "d12",
+    "kind": "paraphrase",
+    "rank": 1,
+    "top_score": 0.5309,
+    "latency_ms": 63.35,
+    "top3": [
+     "d12",
+     "d14",
+     "d06"
+    ]
+   },
+   {
+    "query": "what happens if a caller hammers the service too often",
+    "gold": "d13",
+    "kind": "paraphrase",
+    "rank": 2,
+    "top_score": 0.5322,
+    "latency_ms": 57.62,
+    "top3": [
+     "d14",
+     "d13",
+     "d06"
+    ]
+   },
+   {
+    "query": "who gets paged for outages right now",
+    "gold": "d14",
+    "kind": "paraphrase",
+    "rank": 1,
+    "top_score": 0.4623,
+    "latency_ms": 55.54,
+    "top3": [
+     "d14",
+     "d04",
+     "d06"
+    ]
+   },
+   {
+    "query": "is there a maximum attachment size",
+    "gold": "d16",
+    "kind": "paraphrase",
+    "rank": 1,
+    "top_score": 0.5713,
+    "latency_ms": 58.32,
+    "top3": [
+     "d16",
+     "d09",
+     "d13"
+    ]
+   },
+   {
+    "query": "how do employees sign in",
+    "gold": "d18",
+    "kind": "paraphrase",
+    "rank": 1,
+    "top_score": 0.4661,
+    "latency_ms": 57.66,
+    "top3": [
+     "d18",
+     "d08",
+     "d10"
+    ]
+   },
+   {
+    "query": "why might the charts show stale numbers",
+    "gold": "d20",
+    "kind": "paraphrase",
+    "rank": 1,
+    "top_score": 0.4486,
+    "latency_ms": 56.03,
+    "top3": [
+     "d20",
+     "d17",
+     "d05"
+    ]
+   },
+   {
+    "query": "how is our company homepage hosted",
+    "gold": "d17",
+    "kind": "paraphrase",
+    "rank": 1,
+    "top_score": 0.5573,
+    "latency_ms": 55.01,
+    "top3": [
+     "d17",
+     "d18",
+     "d02"
+    ]
+   },
+   {
+    "query": "what is the office wifi password",
+    "gold": null,
+    "kind": "unanswerable",
+    "rank": null,
+    "top_score": 0.3289,
+    "latency_ms": 78.11,
+    "top3": [
+     "d18",
+     "d08",
+     "d02"
+    ]
+   },
+   {
+    "query": "which vendor supplies our coffee machines",
+    "gold": null,
+    "kind": "unanswerable",
+    "rank": null,
+    "top_score": 0.2497,
+    "latency_ms": 53.47,
+    "top3": [
+     "d10",
+     "d18",
+     "d03"
+    ]
+   },
+   {
+    "query": "how many vacation days do new hires get",
+    "gold": null,
+    "kind": "unanswerable",
+    "rank": null,
+    "top_score": 0.3209,
+    "latency_ms": 56.38,
+    "top3": [
+     "d04",
+     "d14",
+     "d10"
+    ]
+   },
+   {
+    "query": "what did we decide about the logo colour",
+    "gold": null,
+    "kind": "unanswerable",
+    "rank": null,
+    "top_score": 0.33,
+    "latency_ms": 52.49,
+    "top3": [
+     "d05",
+     "d11",
+     "d08"
+    ]
+   },
+   {
+    "query": "when is the next shareholder meeting",
+    "gold": null,
+    "kind": "unanswerable",
+    "rank": null,
+    "top_score": 0.3034,
+    "latency_ms": 52.62,
+    "top3": [
+     "d05",
+     "d14",
+     "d15"
+    ]
+   },
+   {
+    "query": "which airline do we book for conferences",
+    "gold": null,
+    "kind": "unanswerable",
+    "rank": null,
+    "top_score": 0.282,
+    "latency_ms": 54.84,
+    "top3": [
+     "d10",
+     "d06",
+     "d09"
+    ]
+   }
+  ],
+  "embedding_no_query_prefix": [
+   {
+    "query": "which storage engine did we choose for billing",
+    "gold": "d01",
+    "kind": "lexical",
+    "rank": 1,
+    "top_score": 0.8387,
+    "latency_ms": 74.15,
+    "top3": [
+     "d01",
+     "d07",
+     "d03"
+    ]
+   },
+   {
+    "query": "what port does the public API listen on",
+    "gold": "d02",
+    "kind": "lexical",
+    "rank": 1,
+    "top_score": 0.7765,
+    "latency_ms": 44.02,
+    "top3": [
+     "d02",
+     "d13",
+     "d12"
+    ]
+   },
+   {
+    "query": "how long are nightly backups kept",
+    "gold": "d04",
+    "kind": "lexical",
+    "rank": 1,
+    "top_score": 0.7092,
+    "latency_ms": 51.4,
+    "top3": [
+     "d04",
+     "d01",
+     "d20"
+    ]
+   },
+   {
+    "query": "what is the monthly cloud spending cap",
+    "gold": "d09",
+    "kind": "lexical",
+    "rank": 1,
+    "top_score": 0.8041,
+    "latency_ms": 44.26,
+    "top3": [
+     "d09",
+     "d13",
+     "d16"
+    ]
+   },
+   {
+    "query": "which Android versions does the mobile app support",
+    "gold": "d12",
+    "kind": "lexical",
+    "rank": 1,
+    "top_score": 0.8079,
+    "latency_ms": 45.26,
+    "top3": [
+     "d12",
+     "d03",
+     "d02"
+    ]
+   },
+   {
+    "query": "how many requests per minute does rate limiting allow",
+    "gold": "d13",
+    "kind": "lexical",
+    "rank": 1,
+    "top_score": 0.8619,
+    "latency_ms": 61.24,
+    "top3": [
+     "d13",
+     "d07",
+     "d16"
+    ]
+   },
+   {
+    "query": "must test coverage stay above a threshold",
+    "gold": "d19",
+    "kind": "lexical",
+    "rank": 1,
+    "top_score": 0.7817,
+    "latency_ms": 48.09,
+    "top3": [
+     "d19",
+     "d13",
+     "d12"
+    ]
+   },
+   {
+    "query": "which region does production run in",
+    "gold": "d03",
+    "kind": "lexical",
+    "rank": 1,
+    "top_score": 0.711,
+    "latency_ms": 48.7,
+    "top3": [
+     "d03",
+     "d17",
+     "d07"
+    ]
+   },
+   {
+    "query": "what database holds our money records",
+    "gold": "d01",
+    "kind": "paraphrase",
+    "rank": 1,
+    "top_score": 0.5291,
+    "latency_ms": 45.54,
+    "top3": [
+     "d01",
+     "d08",
+     "d03"
+    ]
+   },
+   {
+    "query": "where are our servers physically located and why",
+    "gold": "d03",
+    "kind": "paraphrase",
+    "rank": 1,
+    "top_score": 0.536,
+    "latency_ms": 47.36,
+    "top3": [
+     "d03",
+     "d17",
+     "d16"
+    ]
+   },
+   {
+    "query": "when can we not ship new versions over the holidays",
+    "gold": "d05",
+    "kind": "paraphrase",
+    "rank": 1,
+    "top_score": 0.5283,
+    "latency_ms": 46.34,
+    "top3": [
+     "d05",
+     "d14",
+     "d06"
+    ]
+   },
+   {
+    "query": "how does Alice like to be kept informed",
+    "gold": "d06",
+    "kind": "paraphrase",
+    "rank": 1,
+    "top_score": 0.7071,
+    "latency_ms": 47.76,
+    "top3": [
+     "d06",
+     "d14",
+     "d15"
+    ]
+   },
+   {
+    "query": "what caused buying something online to lag",
+    "gold": "d07",
+    "kind": "paraphrase",
+    "rank": 1,
+    "top_score": 0.5951,
+    "latency_ms": 47.39,
+    "top3": [
+     "d07",
+     "d17",
+     "d20"
+    ]
+   },
+   {
+    "query": "how do we protect login secrets",
+    "gold": "d08",
+    "kind": "paraphrase",
+    "rank": 1,
+    "top_score": 0.6528,
+    "latency_ms": 50.44,
+    "top3": [
+     "d08",
+     "d18",
+     "d13"
+    ]
+   },
+   {
+    "query": "what is our budget limit for infrastructure",
+    "gold": "d09",
+    "kind": "paraphrase",
+    "rank": 1,
+    "top_score": 0.5414,
+    "latency_ms": 48.21,
+    "top3": [
+     "d09",
+     "d13",
+     "d16"
+    ]
+   },
+   {
+    "query": "when do customers receive their bills",
+    "gold": "d10",
+    "kind": "paraphrase",
+    "rank": 1,
+    "top_score": 0.6123,
+    "latency_ms": 59.45,
+    "top3": [
+     "d10",
+     "d14",
+     "d20"
+    ]
+   },
+   {
+    "query": "did we decide against a dedicated caching server",
+    "gold": "d11",
+    "kind": "paraphrase",
+    "rank": 1,
+    "top_score": 0.7004,
+    "latency_ms": 83.71,
+    "top3": [
+     "d11",
+     "d17",
+     "d07"
+    ]
+   },
+   {
+    "query": "will someone with a very old handset be able to use it",
+    "gold": "d12",
+    "kind": "paraphrase",
+    "rank": 1,
+    "top_score": 0.6122,
+    "latency_ms": 47.88,
+    "top3": [
+     "d12",
+     "d06",
+     "d16"
+    ]
+   },
+   {
+    "query": "what happens if a caller hammers the service too often",
+    "gold": "d13",
+    "kind": "paraphrase",
+    "rank": 1,
+    "top_score": 0.6425,
+    "latency_ms": 48.37,
+    "top3": [
+     "d13",
+     "d14",
+     "d16"
+    ]
+   },
+   {
+    "query": "who gets paged for outages right now",
+    "gold": "d14",
+    "kind": "paraphrase",
+    "rank": 1,
+    "top_score": 0.6057,
+    "latency_ms": 51.05,
+    "top3": [
+     "d14",
+     "d06",
+     "d04"
+    ]
+   },
+   {
+    "query": "is there a maximum attachment size",
+    "gold": "d16",
+    "kind": "paraphrase",
+    "rank": 1,
+    "top_score": 0.7432,
+    "latency_ms": 49.42,
+    "top3": [
+     "d16",
+     "d13",
+     "d09"
+    ]
+   },
+   {
+    "query": "how do employees sign in",
+    "gold": "d18",
+    "kind": "paraphrase",
+    "rank": 1,
+    "top_score": 0.5887,
+    "latency_ms": 49.79,
+    "top3": [
+     "d18",
+     "d08",
+     "d06"
+    ]
+   },
+   {
+    "query": "why might the charts show stale numbers",
+    "gold": "d20",
+    "kind": "paraphrase",
+    "rank": 1,
+    "top_score": 0.6,
+    "latency_ms": 50.35,
+    "top3": [
+     "d20",
+     "d17",
+     "d07"
+    ]
+   },
+   {
+    "query": "how is our company homepage hosted",
+    "gold": "d17",
+    "kind": "paraphrase",
+    "rank": 1,
+    "top_score": 0.6202,
+    "latency_ms": 48.15,
+    "top3": [
+     "d17",
+     "d03",
+     "d02"
+    ]
+   },
+   {
+    "query": "what is the office wifi password",
+    "gold": null,
+    "kind": "unanswerable",
+    "rank": null,
+    "top_score": 0.4264,
+    "latency_ms": 52.14,
+    "top3": [
+     "d08",
+     "d18",
+     "d06"
+    ]
+   },
+   {
+    "query": "which vendor supplies our coffee machines",
+    "gold": null,
+    "kind": "unanswerable",
+    "rank": null,
+    "top_score": 0.4179,
+    "latency_ms": 60.94,
+    "top3": [
+     "d03",
+     "d18",
+     "d10"
+    ]
+   },
+   {
+    "query": "how many vacation days do new hires get",
+    "gold": null,
+    "kind": "unanswerable",
+    "rank": null,
+    "top_score": 0.4353,
+    "latency_ms": 48.56,
+    "top3": [
+     "d04",
+     "d14",
+     "d06"
+    ]
+   },
+   {
+    "query": "what did we decide about the logo colour",
+    "gold": null,
+    "kind": "unanswerable",
+    "rank": null,
+    "top_score": 0.4137,
+    "latency_ms": 48.23,
+    "top3": [
+     "d05",
+     "d06",
+     "d08"
+    ]
+   },
+   {
+    "query": "when is the next shareholder meeting",
+    "gold": null,
+    "kind": "unanswerable",
+    "rank": null,
+    "top_score": 0.4157,
+    "latency_ms": 46.34,
+    "top3": [
+     "d14",
+     "d06",
+     "d15"
+    ]
+   },
+   {
+    "query": "which airline do we book for conferences",
+    "gold": null,
+    "kind": "unanswerable",
+    "rank": null,
+    "top_score": 0.4159,
+    "latency_ms": 49.07,
+    "top3": [
+     "d06",
+     "d03",
+     "d10"
+    ]
+   }
+  ]
+ }
+}

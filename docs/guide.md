@@ -51,7 +51,24 @@ affects search ranking only, not any of these.
   fall back to lexical search instead of raising.
 - Changing embedding models: use `EmbeddingMigrationEngine` (see `docs/migration.md`).
 
-### Recommended embedding model
-**Not yet validated.** Any model behind the `EmbeddingProvider` protocol works; vectors from different models are not
-comparable, so pick one and keep it (or run a migration). A specific recommendation will be listed here once it has been
-tested on MemoryCaseBench. Until then, treat lexical-only mode as the supported baseline.
+### Recommended embedding model: `Qwen/Qwen3-Embedding-0.6B` (1024 dimensions)
+```python
+from agent_memory.integrations.hf_embeddings import HuggingFaceEmbeddings   # pip install '.[hf]'
+engine = MemoryEngine(embedding_provider=HuggingFaceEmbeddings())
+```
+Measured with `scripts/eval_retrieval.py` on a **small hand-written set** (20 documents, 24 answerable and 6
+unanswerable queries; not a public benchmark), GTX 1660 Ti, float32, about 2.3 GB peak GPU memory:
+
+| Search | Recall@1 | Recall@3 | MRR |
+|---|---|---|---|
+| Lexical (no model) | 0.375 | 0.417 | 0.426 |
+| Embedding, with query instruction (default) | 0.917 | 1.000 | 0.958 |
+| Embedding, `query_prefix=""` | 1.000 | 1.000 | 1.000 |
+
+The no-instruction variant scored higher here, against the model card's advice; the gap is two queries, too few to
+decide, so compare both on your own data.
+
+**Set the abstention threshold for your model.** `AdaptiveRetriever`'s default `abstention_threshold=0.25` is too low
+for this one: 5 of 6 unanswerable queries scored above it (6 of 6 without the instruction). On this set the classes
+separated at about 0.34 (with instruction; narrow margin) and 0.48 (without). These values were read off the same
+queries, so validate them on separate data.

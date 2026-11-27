@@ -37,8 +37,13 @@ class HuggingFaceEmbeddings:
 
     async def metadata(self) -> EmbeddingMetadata:
         return EmbeddingMetadata(model_name=self.model_path,
-                                 dimension=int(self._model.get_sentence_embedding_dimension()),
+                                 dimension=int(self._dimension()),
                                  max_batch_size=self.batch_size)
+
+    def _dimension(self) -> int:
+        # sentence-transformers renamed this method; support both names
+        getter = getattr(self._model, "get_embedding_dimension", None) or self._model.get_sentence_embedding_dimension
+        return getter()
 
     def _encode(self, texts: List[str], prompt: str) -> List[List[float]]:
         out = self._model.encode(texts, prompt=prompt, batch_size=self.batch_size, normalize_embeddings=True,

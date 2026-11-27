@@ -50,7 +50,7 @@ cascades through facts, LTM, outbox and indexes with canary verification. See [`
 `LLMProvider`, `EmbeddingProvider` and `TokenCounter` are `typing.Protocol`s in `agent_memory.core.protocols`.
 Implement them for your vendor; the test suite never needs network access or API keys.
 `MemoryEngine(llm_provider=..., embedding_provider=...)` - **both optional**: without an embedder, search is lexical.
-See [Embeddings are optional](docs/guide.md#8-embeddings-are-optional) (recommended model: pending validation).
+See [Embeddings are optional](docs/guide.md#8-embeddings-are-optional) (recommended model: `Qwen3-Embedding-0.6B`).
 
 ## Known limits (measured, see `reports/milestones/M15-acceptance-report.md`)
 
