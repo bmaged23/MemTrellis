@@ -62,7 +62,10 @@ tied to the embedding model's name; changing models re-embeds.
 ## 4. LTM and adaptive retrieval (L4/L5)
 Promote facts with `LTMStore.promote_fact` (see `LTMPromotionRouter` for policy). `AdaptiveRetriever.retrieve_adaptive`
 tries exact lookup first, then hybrid search, escalates for verbatim requests, and **abstains** when nothing is relevant.
-Its `QueryBudget` limits are **not enforced yet**.
+Pass a `QueryBudget` to enforce limits: `max_tokens` trims returned memory (see `omitted_ids`); `max_latency_ms` falls
+back to keyword search if the embedding search takes too long and then skips escalation; `max_cost_usd` skips the
+embedding search when its estimate (`usd_per_1k_embedding_tokens`) is higher. `limits_hit` reports what applied. Database
+lookups cannot be interrupted, so latency is not a hard guarantee.
 
 ## 5. Deletion
 `DeletionPropagator.delete(id, tenant)` cascades through events, facts (whole supersession chain), LTM, outbox and the

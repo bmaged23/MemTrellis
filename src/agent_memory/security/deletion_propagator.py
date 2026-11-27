@@ -3,6 +3,7 @@
 from dataclasses import dataclass, field
 from typing import List
 
+from agent_memory.indexing.outbox import TransactionalOutbox
 from agent_memory.indexing.summary_index import DualEpisodeIndex
 
 
@@ -107,7 +108,10 @@ class DeletionPropagator:
         if self._outbox is not None:
             try:
                 for cid in cascaded:
-                    self._outbox.cancel_by_memory_id(cid)
+                    if isinstance(self._outbox, TransactionalOutbox):
+                        self._outbox.cancel_by_memory_id(cid, tenant_id=tenant_id)
+                    else:
+                        self._outbox.cancel_by_memory_id(cid)
                 receipt.layers_affected.append("outbox")
             except Exception as e:
                 receipt.errors.append(f"outbox: {e}")

@@ -55,6 +55,11 @@ class DualEpisodeIndex:
                 if self._episodes.get(episode.episode_id) is episode:
                     self.store.save_vector(episode.tenant_id, episode.episode_id, model, batch.vectors[0])
 
+    def unembedded_texts(self, tenant_id: str) -> List[str]:
+        """Summaries a dense search would still have to embed (for cost estimates)."""
+        return [ep.summary_text for ep_id, ep in self._episodes.items()
+                if ep.tenant_id == tenant_id and ep_id not in self._summary_vectors]
+
     def indexed_up_to(self, tenant_id: str, conversation_id: str) -> int:
         """First ledger ordinal of the conversation not yet covered by an episode."""
         ends = [span["end_seq"] + 1 for ep in self._episodes.values()
@@ -99,11 +104,13 @@ class DualEpisodeIndex:
         tenant_id: str,
         query: str,
         k: int = 5,
+        use_embeddings: bool = True,
     ) -> List[Tuple[Episode, float]]:
         """Dense similarity search over indexed episode summaries."""
-        await self._restore_vectors(tenant_id)
+        if use_embeddings:
+            await self._restore_vectors(tenant_id)
         q_vec: Optional[List[float]] = None
-        if self.embedding_provider is not None and self._summary_vectors:
+        if use_embeddings and self.embedding_provider is not None and self._summary_vectors:
             try:
                 q_vec = await self._query_vector(query)
             except Exception:
