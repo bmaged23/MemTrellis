@@ -110,4 +110,4 @@ ruff check . && mypy src --python-version 3.10 --ignore-missing-imports
 python scripts/check_licenses.py
 ```
 
-[Guide](docs/guide.md) · [Operator playbook](docs/operator-playbook.md) · [Changelog](CHANGELOG.md) · [Third-party notices](NOTICE.md) · MIT licensed.
+[Project overview](docs/project-overview.md) · [Guide](docs/guide.md) · [Operator playbook](docs/operator-playbook.md) · [Changelog](CHANGELOG.md) · [Third-party notices](NOTICE.md) · MIT licensed.
