@@ -1,6 +1,6 @@
 <div align="center">
 
-<img src="docs/assets/hero.svg" alt="MemTrellis: memory for AI agents. Facts, summaries and exact recall." width="100%">
+<img src="docs/assets/hero.svg" alt="MemTrellis: a long- and short-term memory layer for AI agents." width="100%">
 
 [![CI](https://github.com/bmaged23/MemTrellis/actions/workflows/ci.yml/badge.svg)](https://github.com/bmaged23/MemTrellis/actions/workflows/ci.yml)
 [![Release](https://img.shields.io/github/v/release/bmaged23/MemTrellis?include_prereleases&sort=semver)](https://github.com/bmaged23/MemTrellis/releases)
@@ -13,7 +13,7 @@
 
 </div>
 
-**MemTrellis gives AI agents a memory you can inspect.** Language models forget; MemTrellis keeps every message in a
+**MemTrellis is a long- and short-term memory layer for AI agents.** Language models forget; MemTrellis keeps every message in a
 tamper-evident ledger, turns it into current **facts** and searchable **summaries**, and hands your model the right
 part of that memory, including the **exact original words**, inside a token budget. Use it as a Python library or as a
 Docker service. The core has **no required dependencies** and runs fully offline; any language model or embedding model

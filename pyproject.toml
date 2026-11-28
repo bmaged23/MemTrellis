@@ -5,7 +5,7 @@ build-backend = "setuptools.build_meta"
 [project]
 name = "memtrellis"
 version = "0.1.0"
-description = "A modular memory operating layer for AI agents"
+description = "A long- and short-term memory layer for AI agents"
 readme = "README.md"
 requires-python = ">=3.10"
 license = { text = "MIT" }

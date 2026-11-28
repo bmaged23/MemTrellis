@@ -1,6 +1,6 @@
 # MemTrellis
 
-A memory service for AI agents. It stores every message, keeps current facts and conversation summaries, and returns the
+**A long- and short-term memory layer for AI agents**, as a service. It stores every message, keeps current facts and conversation summaries, and returns the
 right part of that memory as a token-bounded prompt, through a small HTTP API.
 
 **Status: alpha (0.1.0).** The API may change before 1.0.

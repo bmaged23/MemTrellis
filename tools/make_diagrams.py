@@ -76,7 +76,7 @@ def hero() -> str:
     body += "".join(f'<circle cx="{x}" cy="{y}" r="9" fill="{c}" class="pulse" style="animation-delay:{i * 0.4}s"/>'
                     for i, (x, y, c) in enumerate(nodes))
     body += text(48, 90, "MemTrellis", 52, TEXT, 800, "start")
-    body += text(50, 128, "Memory for AI agents: facts, summaries and the exact words", 21, MUTED, 400, "start")
+    body += text(50, 128, "A long- and short-term memory layer for AI agents", 21, MUTED, 400, "start")
     for i, (label, color) in enumerate((("Messages", BLUE), ("Facts", AQUA), ("Summaries", VIOLET),
                                         ("Exact recall", ORANGE))):
         x = 50 + i * 128
@@ -84,7 +84,7 @@ def hero() -> str:
                  + text(x + 58, 170, label, 13, TEXT, 600))
     css = (".pulse { animation: pulse 2.8s ease-in-out infinite; transform-box: fill-box; transform-origin: center; }\n"
            "@keyframes pulse { 0%,100% { opacity: .55; transform: scale(.85); } 50% { opacity: 1; transform: scale(1.15); } }")
-    return svg(960, 210, "MemTrellis: memory for AI agents. Facts, summaries and exact recall.", body, css)
+    return svg(960, 210, "MemTrellis: a long- and short-term memory layer for AI agents.", body, css)
 
 
 def workflow() -> str:
