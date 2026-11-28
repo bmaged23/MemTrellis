@@ -23,6 +23,7 @@ jobs:
     outputs:
       version: ${{ steps.version.outputs.version }}
       prerelease: ${{ steps.version.outputs.prerelease }}
+      latest: ${{ steps.version.outputs.latest }}
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-python@v7
@@ -30,7 +31,10 @@ jobs:
       - id: version
         env:
           TAG: ${{ github.ref_type == 'tag' && github.ref_name || '' }}
-        run: python scripts/check_release.py $TAG | tee -a "$GITHUB_OUTPUT"
+        run: |
+          set -o pipefail
+          tags=$(git ls-remote --tags --refs origin | sed 's#.*refs/tags/##')
+          python scripts/check_release.py $TAG ${TAG:+$tags} | tee -a "$GITHUB_OUTPUT"
       - run: pip install build && python -m build
       - run: cd dist && sha256sum * > SHA256SUMS
       - uses: actions/upload-artifact@v7
@@ -71,6 +75,47 @@ jobs:
         run: |
           echo "$GH_TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
           docker push "$IMAGE:$VERSION"
+
+  # Copies the image published above to Docker Hub, so both registries hold the same build. A separate job: a Docker
+  # Hub problem does not block the GitHub release, and it can be re-run alone.
+  dockerhub:
+    needs: [build, image]
+    runs-on: ubuntu-latest
+    permissions:
+      packages: read
+    env:
+      VERSION: ${{ needs.build.outputs.version }}
+      LATEST: ${{ needs.build.outputs.latest }}
+      DOCKERHUB_USERNAME: ${{ vars.DOCKERHUB_USERNAME || github.repository_owner }}
+      DOCKERHUB_TOKEN: ${{ secrets.DOCKERHUB_TOKEN }}
+    steps:
+      - name: Sign in to Docker Hub
+        run: |
+          if [ -z "$DOCKERHUB_TOKEN" ]; then
+            if [ "$GITHUB_REF_TYPE" = "tag" ]; then
+              echo "::error::DOCKERHUB_TOKEN is not set, so the image was NOT pushed to Docker Hub (see docs/releasing.md)"
+              exit 1
+            fi
+            echo "::warning::DOCKERHUB_TOKEN is not set: a real release would fail to push to Docker Hub"
+            exit 0
+          fi
+          echo "$DOCKERHUB_TOKEN" | docker login -u "$DOCKERHUB_USERNAME" --password-stdin
+      - name: Copy the released image to Docker Hub
+        if: github.ref_type == 'tag'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          source="ghcr.io/${GITHUB_REPOSITORY,,}:$VERSION"
+          repository="${GITHUB_REPOSITORY#*/}"
+          target="${DOCKERHUB_USERNAME,,}/${repository,,}"
+          echo "$GH_TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
+          docker pull "$source"
+          docker tag "$source" "$target:$VERSION"
+          docker push "$target:$VERSION"
+          if [ "$LATEST" = "true" ]; then
+            docker tag "$source" "$target:latest"
+            docker push "$target:latest"
+          fi
 
   github-release:
     needs: [build, image]

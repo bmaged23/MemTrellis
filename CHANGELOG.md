@@ -4,6 +4,9 @@ All notable changes. Format: Keep a Changelog; versions follow SemVer once 1.0 s
 
 ## [Unreleased]
 
+### Added
+- Releases also push the image to Docker Hub (needs the `DOCKERHUB_TOKEN` secret).
+
 ## [0.1.0] - 2026-11-28
 
 First release. Alpha: the API may change before 1.0.

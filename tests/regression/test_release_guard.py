@@ -7,7 +7,7 @@ import pytest
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "scripts"))
 
-from check_release import check, is_prerelease, package_versions  # noqa: E402
+from check_release import check, is_prerelease, moves_latest, package_versions  # noqa: E402
 
 from agent_memory import __version__  # noqa: E402
 
@@ -34,3 +34,16 @@ def test_mismatched_files_are_refused(tmp_path):
 def test_prerelease_detection():
     assert all(is_prerelease(v) for v in ("0.1.0.dev0", "0.9.0", "1.0.0rc1", "2.0.0a1"))
     assert not is_prerelease("1.0.0")
+
+
+@pytest.mark.parametrize("version,tags,expected", [
+    ("0.1.0", ["v0.1.0"], True),
+    ("0.2.0", ["v0.1.0", "v0.2.0"], True),
+    ("0.10.0", ["v0.9.9", "v0.10.0"], True),
+    ("0.1.1", ["v0.1.0", "v0.2.0", "v0.1.1"], False),  # fix to an older line
+    ("0.2.0.dev0", ["v0.1.0"], False),
+    ("1.0.0rc1", [], False),
+    ("0.3.0", ["v0.1.0", "v0.4.0.dev0", "not-a-version"], True),
+])
+def test_latest_only_moves_forward_to_plain_versions(version, tags, expected):
+    assert moves_latest(version, tags) is expected
