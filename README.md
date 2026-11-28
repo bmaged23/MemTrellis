@@ -7,7 +7,7 @@ structured facts, episode summaries, exact-text retrieval and token-bounded prom
 dependencies** (SQLite from the standard library), works with any language or embedding model through small interfaces,
 and runs fully offline.
 
-> **Status: alpha (`0.1.0.dev0`).** The API may change before 1.0. Real models have been tried in small live tests
+> **Status: alpha (`0.1.0`).** The API may change before 1.0. Real models have been tried in small live tests
 > (Groq chat models, a local Qwen embedding model); the automated tests use stand-ins only.
 > Current state and open gaps: [`reports/milestones/STATUS-2026-11-28.md`](reports/milestones/STATUS-2026-11-28.md).
 

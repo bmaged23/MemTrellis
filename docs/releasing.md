@@ -18,8 +18,8 @@ Nothing is published to PyPI and nothing is deployed to a server.
 3. Tag and push (this publishes):
    ```bash
    python scripts/check_release.py                 # shows the version
-   git tag -a v0.1.0.dev0 -m "MemTrellis 0.1.0.dev0"
-   git push origin v0.1.0.dev0
+   git tag -a v0.2.0 -m "MemTrellis 0.2.0"
+   git push origin v0.2.0
    ```
    The tag must be exactly `v` followed by the package version, otherwise the release stops.
 

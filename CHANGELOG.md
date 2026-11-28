@@ -2,7 +2,11 @@
 
 All notable changes. Format: Keep a Changelog; versions follow SemVer once 1.0 ships.
 
-## [0.1.0.dev0] - Unreleased
+## [Unreleased]
+
+## [0.1.0] - 2026-11-28
+
+First release. Alpha: the API may change before 1.0.
 
 Current state and open gaps: `reports/milestones/STATUS-2026-11-28.md`.
 
