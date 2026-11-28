@@ -1,6 +1,6 @@
 {
   "milestone_id": "M08",
-  "commit": "096b879",
+  "commit": "31f216e",
   "implementation_summary": "Two-branch STM retrieval router (FACTS, SUMMARIES, BOTH, NEITHER, Depth D3 evidence fallback), unified context builder with dynamic token budgeting, mandatory constraint protection, active facts injection, and end-to-end MemoryEngine integration.",
   "tests": [
     {

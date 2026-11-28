@@ -1,6 +1,6 @@
 {
   "milestone_id": "M01",
-  "commit": "8a4e337",
+  "commit": "8243833",
   "implementation_summary": "Package configuration, source directory layout, protocol interfaces, and deterministic mock providers.",
   "tests": [
     {

@@ -5,7 +5,7 @@
 | Field | Value |
 |-------|-------|
 | **Status** | ⚠️ PARTIAL — compatibility adapters delivered; evidence-gated research items intentionally NOT built |
-| **Commit** | uncommitted working tree (base `171a040`) |
+| **Commit** | uncommitted working tree (base `1bf7ad8`) |
 | **Date** | 2026-11-27 |
 | **Tests** | 8 new in `tests/regression/test_m17_integrations.py`; 85 passing overall |
 

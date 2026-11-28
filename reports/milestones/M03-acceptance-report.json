@@ -1,6 +1,6 @@
 {
   "milestone_id": "M03",
-  "commit": "835ee55",
+  "commit": "c027107",
   "implementation_summary": "Level 1 Short-Term Memory implementation with dynamic token budgeting, deterministic context trimming, atomic tool-call pair preservation, session checkpoints, B0/B1 baseline runners, and MemoryEngine L1 entrypoint.",
   "tests": [
     {

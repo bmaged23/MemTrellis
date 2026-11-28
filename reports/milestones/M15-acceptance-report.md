@@ -5,7 +5,7 @@
 | Field | Value |
 |-------|-------|
 | **Status** | ✅ ACCEPTED (with documented constraints — see below) |
-| **Commit** | uncommitted working tree at time of writing (base `171a040`) |
+| **Commit** | uncommitted working tree at time of writing (base `1bf7ad8`) |
 | **Date** | 2026-11-27 |
 | **Tests** | 70 passed at M15 completion (85 after M16/M17) / 0 failed (12 new in `tests/regression/test_m15_reliability.py`, 4 pre-existing M15 stress tests) |
 | **Raw evidence** | `reports/benchmarks/m15-certification.json` (regenerate: `python3 scripts/run_m15_certification.py`) |

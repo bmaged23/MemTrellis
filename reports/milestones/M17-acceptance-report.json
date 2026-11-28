@@ -3,7 +3,7 @@
   "title": "Optional extensions",
   "status": "PARTIAL",
   "commit_sha": null,
-  "base_commit": "171a040",
+  "base_commit": "1bf7ad8",
   "timestamp": "2026-11-27",
   "tests_passed": 85,
   "tests_failed": 0,

@@ -1,6 +1,6 @@
 {
   "milestone_id": "M06",
-  "commit": "528c2fb",
+  "commit": "ec40947",
   "implementation_summary": "Structured fact extraction and fact indexing decision router (NO_OP, EXTRACT_AND_RECONCILE, FLUSH_CANDIDATES, PRE_COMPACTION_REVIEW), key normalization, separation of confirmed user facts from tentative assertions, and extraction metric evaluation.",
   "tests": [
     {

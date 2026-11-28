@@ -1,6 +1,6 @@
 {
   "milestone_id": "M10",
-  "commit": "058ce61",
+  "commit": "1296638",
   "implementation_summary": "Long-range cross-conversation LTM retrieval engine with entity alias resolution, relational graph expansion via dependency traversal, scope-safe ambiguous query rewriting, auditable explanation traces, and MemoryCaseBench synthetic benchmark fixtures.",
   "tests": [
     {

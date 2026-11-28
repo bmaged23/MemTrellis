@@ -1,6 +1,6 @@
 {
   "milestone_id": "M11",
-  "commit": "e7f7543",
+  "commit": "c09ac9d",
   "implementation_summary": "Adaptive multi-stage retrieval engine (Level 5) featuring fast-path exact match early exits, hybrid lexical+dense search, deep evidence escalation (Depth D3), abstention on inadequate evidence, counterfactual trace auditing, and ablation routing bypass.",
   "tests": [
     {

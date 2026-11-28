@@ -2,7 +2,7 @@
   "milestone": "M12",
   "title": "Index Synchronisation & Embedding Migrations",
   "status": "ACCEPTED",
-  "commit_sha": "257ee4b",
+  "commit_sha": "cf4872d",
   "timestamp": "2026-11-23T17:15:08+02:00",
   "tests_total": 46,
   "tests_new": 3,
