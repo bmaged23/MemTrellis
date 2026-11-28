@@ -10,7 +10,10 @@ import tomllib
 ROOT = Path(__file__).resolve().parent.parent
 STDLIB = set(sys.stdlib_module_names)
 # Optional extras: allowed ONLY in these files, which must import them lazily.
-OPTIONAL = {"src/agent_memory/integrations/hf_embeddings.py": {"torch", "sentence_transformers"}}
+OPTIONAL = {
+    "src/agent_memory/integrations/hf_embeddings.py": {"torch", "sentence_transformers"},
+    "src/agent_memory/indexing/vectors.py": {"numpy"},
+}
 
 
 def main() -> int:

@@ -94,8 +94,10 @@ been measured. The library's `LongMemEval` / `MemoryAgentBench` adapter classes 
 ## Known limits
 
 - Prefer **one process per worker**: threads sharing one interpreter degraded sharply in measurements.
-- Embedding search compares vectors one by one in Python, so it slows as history grows into many thousands of items.
-- Multi-step questions that need chains of facts retrieve poorly: one search cannot follow a chain.
+- Search compares the query with every stored vector: about 40 ms at 10,000 items with `numpy` (`.[fast]`), about
+  275 ms without it. There is no approximate-nearest-neighbour index.
+- Questions that need chains of facts retrieve poorly by default. `multi_step=1` helps them (32.5% to 51%) but hurts
+  ordinary conversation questions (84.9% to 76.3%), so it is opt-in ([details](docs/guide.md#questions-that-need-linked-facts-multi_step)).
 - Pre-1.0: no schema migration tool ([migration notes](docs/migration.md)).
 
 ## Development

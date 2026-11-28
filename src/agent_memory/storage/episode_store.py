@@ -4,7 +4,7 @@ import array
 import dataclasses
 import json
 import sqlite3
-from typing import List, Optional
+from typing import List, Optional, Tuple
 
 from agent_memory.core.models import Episode
 
@@ -42,6 +42,14 @@ class SQLiteEpisodeStore:
         with self._conn:
             self._conn.execute("INSERT OR REPLACE INTO vectors VALUES (?, ?, ?, ?)",
                                (tenant_id, record_id, model, array.array("d", vector).tobytes()))
+
+    def save_vectors(self, tenant_id: str, model: str, items: List[Tuple[str, List[float]]]) -> None:
+        """Saves many (record_id, vector) pairs in one transaction."""
+        with self._conn:
+            self._conn.executemany(
+                "INSERT OR REPLACE INTO vectors VALUES (?, ?, ?, ?)",
+                [(tenant_id, record_id, model, array.array("d", v).tobytes()) for record_id, v in items],
+            )
 
     def load_vector(self, tenant_id: str, record_id: str, model: str) -> Optional[List[float]]:
         row = self._conn.execute(

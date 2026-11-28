@@ -12,7 +12,7 @@ from agent_memory.core.models import Episode, Event, Fact
 from agent_memory.core.phrases import RoutingPhrases
 from agent_memory.core.protocols import Clock, EmbeddingProvider, LLMProvider, TokenCounter
 from agent_memory.core.text import HeuristicTokenCounter, tokenize
-from agent_memory.indexing.summary_index import DualEpisodeIndex
+from agent_memory.indexing.summary_index import FOLLOW_UP_SEEDS, DualEpisodeIndex
 from agent_memory.retrieval.context_builder import UnifiedSTMContextBuilder
 from agent_memory.retrieval.planner import RetrievalPlanner
 from agent_memory.security.injection_guard import PromptInjectionGuard
@@ -50,6 +50,7 @@ class MemoryEngine:
         exact_k: int = 10,
         exact_episodes: int = 5,
         user_message_bonus: float = 0.05,
+        multi_step: int = 0,
         block_injections: bool = False,
         redact_pii: Optional[str] = None,
         redactor: Optional[PIIRedactor] = None,
@@ -90,6 +91,7 @@ class MemoryEngine:
         self.exact_k = exact_k
         self.exact_episodes = exact_episodes
         self.user_message_bonus = user_message_bonus
+        self.multi_step = multi_step  # extra search rounds for questions that need linked facts (exact text)
         self.unified_context_builder = UnifiedSTMContextBuilder(
             token_counter=self.token_counter,
             budget_config=self.budget_config,
@@ -325,10 +327,23 @@ class MemoryEngine:
         tokens = [t for t in dict.fromkeys(tokenize(query)) if len(t) > 3 or (len(t) > 1 and not t.isascii())]
         for event in self.event_store.search_text(tenant_id, tokens):
             candidates.setdefault(event.event_id, event)
-        pool = [e for e in candidates.values() if not project_id or e.project_id in (None, project_id)]
-        pool.sort(key=lambda e: (e.created_at, e.conversation_id, e.ordinal))
+
+        def in_scope() -> List[Event]:
+            pool = [e for e in candidates.values() if not project_id or e.project_id in (None, project_id)]
+            return sorted(pool, key=lambda e: (e.created_at, e.conversation_id, e.ordinal))
+
+        if self.multi_step > 0:  # linked facts may sit in episodes the question alone does not reach
+            seeds = await self.dual_index.rank_events(tenant_id, query, in_scope(), FOLLOW_UP_SEEDS,
+                                                      user_bonus=self.user_message_bonus)
+            for follow_up in self.dual_index.follow_up_queries(query, seeds):
+                for ep, _ in await self.dual_index.search_episodes(tenant_id, follow_up, k=self.exact_episodes):
+                    for evidence in ep.claim_evidence:
+                        event = self.event_store.get_event(tenant_id, evidence.get("event_id", ""))
+                        if event:
+                            candidates.setdefault(event.event_id, event)
+        pool = in_scope()
         best = await self.dual_index.rank_events(tenant_id, query, pool, self.exact_k,
-                                                 user_bonus=self.user_message_bonus)
+                                                 user_bonus=self.user_message_bonus, steps=self.multi_step)
         keep = {e.event_id for e in best}
         return [e for e in pool if e.event_id in keep]
 

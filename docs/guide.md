@@ -59,9 +59,20 @@ With a file `db_path`, messages, episodes and embeddings are all saved and reuse
 tied to the embedding model's name; changing models re-embeds.
 `await engine.build_context(...)` returns `(messages, manifest)`; the manifest lists what was included or omitted and why.
 
-### Known weakness: chains of facts
-Retrieval runs one search per query. For questions that need several linked facts, the later links often are not found
-(see the MemoryAgentBench results in `reports/milestones/STATUS-2026-11-28.md`).
+### Questions that need linked facts (`multi_step`)
+One search per query often misses later links in a chain. `MemoryEngine(multi_step=1)` searches again with the question
+plus each of the best messages found (exact-text retrieval; it also reaches further episodes).
+**It is off by default because it hurts ordinary conversation questions.** Turn it on only where questions chain facts.
+
+| `multi_step` | Chained facts: answer text in top 20 (200 q) | Conversations: all evidence in top 10 (278 q) | Time per query* |
+|---|---|---|---|
+| 0 (default) | 32.5% | **84.9%** | 0.12 s |
+| 1 | 51.0% | 76.3% | 0.49 s |
+| 2 | 52.0% | 75.9% | 0.83 s |
+
+Own measures (`scripts/eval_multistep.py`, `scripts/eval_multistep_check.py`), `Qwen3-Embedding-0.6B`, numpy, one GTX
+1660 Ti machine. *Time to rank all facts of the chained-facts texts (455 to 18,332 facts). The engine's extra episode
+search was unit-tested but not benchmarked.
 
 ## 4. LTM and adaptive retrieval (L4/L5)
 Promote facts with `LTMStore.promote_fact` (see `LTMPromotionRouter` for policy). `AdaptiveRetriever.retrieve_adaptive`
@@ -117,6 +128,8 @@ partially representative of real use; measure on your own data.
 - **With a provider:** episode summaries and queries are embedded and ranked by cosine similarity.
 - **If the provider fails** (outage, 429, timeout): indexing keeps the episode (lexically searchable) and queries
   fall back to BM25 instead of raising.
+- Install `numpy` (`pip install '.[fast]'`) for faster similarity search: about 40 ms instead of 275 ms per search
+  over 10,000 stored vectors in a synthetic test; results are the same.
 - Changing embedding models: use `EmbeddingMigrationEngine` (see `docs/migration.md`).
 
 ### Recommended embedding model: `Qwen/Qwen3-Embedding-0.6B` (1024 dimensions)
