@@ -32,6 +32,33 @@ docker compose up --build
 The [compose file](../compose.yaml) publishes the port to your machine only, uses a read-only file system, drops all
 capabilities and forbids gaining privileges.
 
+## Restore and upgrade
+
+Back up while the service runs:
+
+```bash
+# back up while running, and copy the file to this folder
+docker exec memtrellis python -c "from agent_memory.reliability import backup_database as b; b('/data/memory.db', '/data/backup.db')"
+docker cp memtrellis:/data/backup.db ./backup.db
+```
+
+Restore that copy:
+
+```bash
+# restore the copy
+docker stop memtrellis
+docker cp ./backup.db memtrellis:/data/backup.db
+docker run --rm -v memtrellis-data:/data bmaged23/memtrellis:0.1.0 \
+  python -c "import os; from agent_memory.reliability import backup_database as b; b('/data/backup.db', '/data/memory.db'); os.remove('/data/backup.db')"
+docker start memtrellis
+```
+
+Anything deleted **after** a backup comes back when you restore it, so delete it again before serving requests.
+
+**Upgrading:** back up, `docker pull` the new tag, remove the old container (`docker rm -f memtrellis`) and start the
+new tag with the **same volume and API keys**. With Compose, change the tag and run `docker compose up -d`. There is no
+database migration tool before 1.0, so read the release notes first.
+
 ## Files
 | File | Purpose |
 |---|---|

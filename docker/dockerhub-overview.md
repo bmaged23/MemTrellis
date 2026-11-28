@@ -2,26 +2,22 @@
 
 ![MemTrellis: a long- and short-term memory layer for AI agents](https://raw.githubusercontent.com/bmaged23/MemTrellis/main/docs/assets/hero.svg)
 
-Language models forget. This service keeps every
-message, turns it into current **facts** and searchable **summaries**, and returns the right part of that memory,
-including the **exact original words**, as a token-bounded prompt through a small HTTP API.
+A long- and short-term memory layer for AI agents, as a small HTTP service. It keeps every message, maintains current
+**facts** and **summaries**, and returns the right memory, including the **exact original words**, as a token-bounded
+prompt. **Alpha (0.1.0):** the API may change before 1.0.
 
-**Status: alpha (0.1.0).** The API may change before 1.0.
+## Quick reference
 
-## Why use it
-
-| Feature | What you get |
+| Item | Value |
 |---|---|
-| **Original words are kept** | An append-only, hash-chained ledger is the source of truth |
-| **Planned retrieval** | Each question gets facts, summaries or the exact messages |
-| **Facts stay current** | New values replace old ones; tentative claims never overwrite confirmed ones |
-| **Tenant isolation** | Each API key is locked to one tenant |
-| **Memory is untrusted data** | Never sent to the model as instructions |
-| **Works offline** | No model needed to start; add any OpenAI-compatible model later |
-
-## How it works
-
-![Write path: message, ledger, episodes and facts. Read path: question, planner, facts, summaries or exact messages, prompt.](https://raw.githubusercontent.com/bmaged23/MemTrellis/main/docs/assets/workflow.svg)
+| Supported tags | `0.1.0`, `latest` (the same image; pin `0.1.0` for repeatable deployments) |
+| Platform | `linux/amd64` |
+| Port | `8000` |
+| Data volume | `/data` |
+| Runs as | non-root user (uid 10001) |
+| Required setting | `MEMTRELLIS_API_KEYS` |
+| Also published as | `ghcr.io/bmaged23/memtrellis:0.1.0` |
+| Issues | [Report a problem](https://github.com/bmaged23/MemTrellis/issues) |
 
 ## Quick start
 
@@ -122,34 +118,9 @@ docker start memtrellis                    # start again
 # back up while running, and copy the file to this folder
 docker exec memtrellis python -c "from agent_memory.reliability import backup_database as b; b('/data/memory.db', '/data/backup.db')"
 docker cp memtrellis:/data/backup.db ./backup.db
-
-# restore the copy
-docker stop memtrellis
-docker cp ./backup.db memtrellis:/data/backup.db
-docker run --rm -v memtrellis-data:/data bmaged23/memtrellis:0.1.0 \
-  python -c "import os; from agent_memory.reliability import backup_database as b; b('/data/backup.db', '/data/memory.db'); os.remove('/data/backup.db')"
-docker start memtrellis
 ```
 
-Anything deleted **after** a backup comes back when you restore it, so delete it again before serving requests.
-
-**Upgrading:** back up, `docker pull` the new tag, remove the old container (`docker rm -f memtrellis`) and start the
-new tag with the **same volume and API keys**. With Compose, change the tag and run `docker compose up -d`. There is no
-database migration tool before 1.0, so read the release notes first.
-
-## Models are optional
-
-Without a model it runs offline: keyword search (BM25), and original text as summaries. Point it at any
-OpenAI-compatible endpoint to get automatic facts, model summaries and embedding search (**this spends tokens**):
-
-```bash
-  -e MEMTRELLIS_LLM_BASE_URL=https://your-provider/v1 \
-  -e MEMTRELLIS_LLM_MODEL=your-chat-model \
-  -e MEMTRELLIS_LLM_API_KEY=... \
-  -e MEMTRELLIS_EMBEDDINGS_BASE_URL=https://your-provider/v1 \
-  -e MEMTRELLIS_EMBEDDINGS_MODEL=your-embedding-model \
-  -e MEMTRELLIS_EMBEDDINGS_API_KEY=...
-```
+[Restore a backup and upgrade](https://github.com/bmaged23/MemTrellis/blob/main/docker/README.md#restore-and-upgrade)
 
 ## Main settings
 
@@ -168,6 +139,20 @@ OpenAI-compatible endpoint to get automatic facts, model summaries and embedding
 
 [Every setting](https://github.com/bmaged23/MemTrellis/blob/main/docs/api/README.md#settings-environment-variables-prefix-memtrellis_)
 
+## Models are optional
+
+Without a model it runs offline: keyword search (BM25), and original text as summaries. Point it at any
+OpenAI-compatible endpoint to get automatic facts, model summaries and embedding search (**this spends tokens**):
+
+```bash
+  -e MEMTRELLIS_LLM_BASE_URL=https://your-provider/v1 \
+  -e MEMTRELLIS_LLM_MODEL=your-chat-model \
+  -e MEMTRELLIS_LLM_API_KEY=... \
+  -e MEMTRELLIS_EMBEDDINGS_BASE_URL=https://your-provider/v1 \
+  -e MEMTRELLIS_EMBEDDINGS_MODEL=your-embedding-model \
+  -e MEMTRELLIS_EMBEDDINGS_API_KEY=...
+```
+
 ## Endpoints
 
 | Method and path | Purpose |
@@ -182,21 +167,20 @@ OpenAI-compatible endpoint to get automatic facts, model summaries and embedding
 
 Full request and settings reference: [HTTP service documentation](https://github.com/bmaged23/MemTrellis/blob/main/docs/api/README.md).
 
-## Measured results
+## How it works
 
-Measured with the project's own scripts on the library (**not official benchmark scores**, mostly retrieval rather than
-final answers). The embedding model used, `Qwen3-Embedding-0.6B`, ran locally and is not part of this image.
+![Write path: message, ledger, episodes and facts. Read path: question, planner, facts, summaries or exact messages, prompt.](https://raw.githubusercontent.com/bmaged23/MemTrellis/main/docs/assets/workflow.svg)
 
-| Test | Result |
-|---|---|
-| All correct conversations in the top 5 (LongMemEval-S, 470 questions) | 92.1% with embeddings, 81.9% keyword only |
-| All evidence messages selected (278 held-out questions) | 84.9% with default settings |
-| Answers from original messages (44 questions) | 39 correct |
-| Known weakness | Questions that need a chain of linked facts |
+- **Original words are kept** in an append-only, hash-chained ledger.
+- **Planned retrieval:** each question gets facts, summaries or the exact messages.
+- **Facts stay current:** new values replace old ones; tentative claims never overwrite confirmed ones.
+- **Isolation and safety:** each API key is locked to one tenant; memory is never sent to a model as instructions.
 
-[Methods, charts and raw results](https://github.com/bmaged23/MemTrellis/blob/main/evaluation/README.md)
+Measured with the project's own scripts (not official benchmark scores): all correct conversations were in the top 5
+for 92.1% of 470 questions with a locally run embedding model that is not in this image, 81.9% with keyword search.
+[Methods, results and weaknesses](https://github.com/bmaged23/MemTrellis/blob/main/evaluation/README.md)
 
-## Read before production
+## Before production
 
 - **Server-to-server only.** An API key stands for one tenant; your backend is trusted to name the user. Never give a
   key to end users or browsers.
@@ -204,26 +188,20 @@ final answers). The embedding model used, `Qwen3-Embedding-0.6B`, ran locally an
 - Run **one container** per data volume; back up the `/data` volume.
 - Retrieved memory is sent as untrusted data, but prompt-injection and personal-data detection are limited and not a
   complete defense.
+- Tested with an offline setup and one hosted chat model; an embeddings endpoint has not been tested in the container.
 
-## Image
-
-- Tags: `0.1.0`, `latest` (currently the same image). Platform: `linux/amd64`.
-- Built and tested by GitHub Actions; also published as `ghcr.io/bmaged23/memtrellis:0.1.0`.
-- Runs as a non-root user. No models are included.
-- Tested with an offline setup and with one hosted chat model; an embeddings endpoint has not been tested in the
-  container.
-
-## Learn more
+## Documentation
 
 | Topic | Link |
 |---|---|
-| **GitHub repository** | [github.com/bmaged23/MemTrellis](https://github.com/bmaged23/MemTrellis) |
 | HTTP API and every setting | [API documentation](https://github.com/bmaged23/MemTrellis/blob/main/docs/api/README.md) |
 | Docker and compose | [Docker guide](https://github.com/bmaged23/MemTrellis/blob/main/docker/README.md) |
 | Python library | [Usage guide](https://github.com/bmaged23/MemTrellis/blob/main/docs/guides/usage-guide.md) |
 | Evaluation | [Results and how to reproduce them](https://github.com/bmaged23/MemTrellis/blob/main/evaluation/README.md) |
 | What is and is not done | [Project status](https://github.com/bmaged23/MemTrellis/blob/main/docs/project-status.md) |
 | Releases | [Release notes](https://github.com/bmaged23/MemTrellis/releases) |
-| Report a problem | [Issues](https://github.com/bmaged23/MemTrellis/issues) |
 
-MIT license.
+## License
+
+MIT. The image contains third-party packages under their own licenses and no models.
+See [third-party notices](https://github.com/bmaged23/MemTrellis/blob/main/NOTICE.md).
