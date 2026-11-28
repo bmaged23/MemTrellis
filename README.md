@@ -1,5 +1,7 @@
 # MemTrellis
 
+[![ci](https://github.com/bmaged23/MemTrellis/actions/workflows/ci.yml/badge.svg)](https://github.com/bmaged23/MemTrellis/actions/workflows/ci.yml)
+
 A memory layer for AI agents. It keeps every message in an append-only, hash-chained ledger and builds on it:
 structured facts, episode summaries, exact-text retrieval and token-bounded prompts. Plain Python with **no required
 dependencies** (SQLite from the standard library), works with any language or embedding model through small interfaces,
@@ -119,4 +121,4 @@ ruff check . && mypy src --python-version 3.10 --ignore-missing-imports
 python scripts/check_licenses.py
 ```
 
-[Project overview](docs/project-overview.md) · [Guide](docs/guide.md) · [HTTP service](docs/server.md) · [Operator playbook](docs/operator-playbook.md) · [Changelog](CHANGELOG.md) · [Third-party notices](NOTICE.md) · MIT licensed.
+[Project overview](docs/project-overview.md) · [Guide](docs/guide.md) · [HTTP service](docs/server.md) · [Releasing](docs/releasing.md) · [Operator playbook](docs/operator-playbook.md) · [Changelog](CHANGELOG.md) · [Third-party notices](NOTICE.md) · MIT licensed.

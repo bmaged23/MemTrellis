@@ -7,6 +7,7 @@ All notable changes. Format: Keep a Changelog; versions follow SemVer once 1.0 s
 Current state and open gaps: `reports/milestones/STATUS-2026-11-28.md`.
 
 ### Added
+- Release workflow: a version tag publishes a GitHub Release and a container image after CI passes.
 - M00-M14: architecture freeze, canonical hash-chained event ledger, L1 STM, episodes and summaries, fact extraction and
   reconciliation, STM/LTM routers, LTM persistence and retrieval, adaptive retrieval (L5), index outbox and migrations,
   security (tenant ACL, PII, injection guard, deletion propagation), benchmark harness with offline MemoryCaseBench.
