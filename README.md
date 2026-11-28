@@ -58,6 +58,20 @@ docker run -d --name memtrellis -p 127.0.0.1:8000:8000 \
   bmaged23/memtrellis:0.1.0
 ```
 
+Wait a few seconds, check it, then store a message and ask for it back:
+
+```bash
+curl http://127.0.0.1:8000/health
+
+curl -X POST http://127.0.0.1:8000/v1/messages -H "Authorization: Bearer $KEY" -H "Content-Type: application/json" \
+  -d '{"user_id":"alice","conversation_id":"c1","role":"user","content":"We deploy billing to PostgreSQL 16."}'
+
+curl -X POST http://127.0.0.1:8000/v1/context -H "Authorization: Bearer $KEY" -H "Content-Type: application/json" \
+  -d '{"user_id":"alice","conversation_id":"c2","query":"what exactly did I say about billing?"}'
+```
+
+The last call returns the prompt to send to your model, with your original sentence inside it.
+
 ### Or use it as a Python library
 
 ```bash
@@ -85,11 +99,13 @@ asyncio.run(main())
 until you enable them):
 
 ```python
+import os
+
 from agent_memory.api.engine import MemoryEngine
 from agent_memory.integrations.hf_embeddings import HuggingFaceEmbeddings      # pip install '.[hf]'
 from agent_memory.integrations.openai_compat import BudgetTriplet, OpenAICompatibleLLM
 
-llm = OpenAICompatibleLLM("https://api.groq.com/openai/v1", "qwen/qwen3.8-27b", API_KEY,
+llm = OpenAICompatibleLLM("https://api.groq.com/openai/v1", "qwen/qwen3.8-27b", os.environ["GROQ_API_KEY"],
                           BudgetTriplet(max_requests=1000, max_tokens=500_000, max_estimated_spend_usd=5.0),
                           enabled=True)
 engine = MemoryEngine(db_path="memory.db", llm_provider=llm, embedding_provider=HuggingFaceEmbeddings())
@@ -103,10 +119,12 @@ Use MemTrellis from any language. Each API key is locked to one tenant.
 
 | Method and path | Purpose |
 |---|---|
+| `GET /health` | Check that the service is running (no key needed) |
 | `POST /v1/messages` | Store a message |
 | `POST /v1/context` | Get a prompt with memory, within a token budget |
 | `POST /v1/retrieve` | Get facts, summaries or original messages |
 | `GET` · `POST /v1/facts` | Read or record facts |
+| `POST /v1/conversations/{id}/close` | Index the rest of a conversation |
 | `DELETE /v1/messages/{event_id}` | Delete a message and what was derived from it |
 
 It is a **server-to-server** API: add your own TLS and rate limiting, and never give keys to end users.
