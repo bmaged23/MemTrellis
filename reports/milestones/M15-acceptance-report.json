@@ -3,7 +3,7 @@
   "title": "Reliability, Performance and Stress Certification",
   "status": "ACCEPTED_WITH_CONSTRAINTS",
   "commit_sha": null,
-  "base_commit": "1bf7ad8",
+  "base_commit": "dcdac15",
   "timestamp": "2026-11-27",
   "tests_total": 85,
   "tests_new": 12,

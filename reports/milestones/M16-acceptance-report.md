@@ -5,7 +5,7 @@
 | Field | Value |
 |-------|-------|
 | **Status** | ✅ ACCEPTED for *pre-release packaging*; ❌ **public benchmark report NOT delivered** (see below) |
-| **Commit** | uncommitted working tree (base `1bf7ad8`) |
+| **Commit** | uncommitted working tree (base `dcdac15`) |
 | **Date** | 2026-11-27 |
 | **Tests** | 85 passed / 0 failed across the repo at the end of M17 (M16 added 3 engine-fact regressions + 4 example/CLI tests) |
 

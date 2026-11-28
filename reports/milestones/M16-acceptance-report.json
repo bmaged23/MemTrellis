@@ -3,7 +3,7 @@
   "title": "Documentation, API polish and release readiness",
   "status": "ACCEPTED_PREPACKAGING_NO_BENCHMARK_REPORT",
   "commit_sha": null,
-  "base_commit": "1bf7ad8",
+  "base_commit": "dcdac15",
   "timestamp": "2026-11-27",
   "tests_passed": 85,
   "tests_failed": 0,

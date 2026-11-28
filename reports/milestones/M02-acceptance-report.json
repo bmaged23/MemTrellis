@@ -1,6 +1,6 @@
 {
   "milestone_id": "M02",
-  "commit": "4e31ab8",
+  "commit": "982384e",
   "implementation_summary": "Canonical append-only event ledger backed by SQLite with transactional guarantees, idempotency key handling, tamper detection via cryptographic hash chaining, tenant boundary enforcement, tombstoning, and paginated replay.",
   "tests": [
     {

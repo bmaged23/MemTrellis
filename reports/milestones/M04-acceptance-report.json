@@ -1,6 +1,6 @@
 {
   "milestone_id": "M04",
-  "commit": "f0ee44d",
+  "commit": "e1bfc0d",
   "implementation_summary": "Episode lifecycle management (OPEN/PAUSED/CLOSED/REVISITED), episode boundary detector evaluating topics/milestones/digressions/tokens, and chunk processor with atomic tool-pair preservation and verified complete source coverage.",
   "tests": [
     {

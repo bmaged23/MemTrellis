@@ -2,7 +2,7 @@
   "milestone": "M14",
   "title": "Benchmark Adapters (MemoryCaseBench, LongMemEval stub, MemoryAgentBench stub)",
   "status": "ACCEPTED",
-  "commit_sha": "1bf7ad8",
+  "commit_sha": "dcdac15",
   "timestamp": "2026-11-23T17:19:40+02:00",
   "tests_total": 54,
   "tests_new": 4,

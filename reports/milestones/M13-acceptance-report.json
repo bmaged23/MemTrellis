@@ -2,7 +2,7 @@
   "milestone": "M13",
   "title": "Tenant Security, Multi-Agent Scopes, Prompt-Injection Defense & Deletion Propagation",
   "status": "ACCEPTED",
-  "commit_sha": "94e6648",
+  "commit_sha": "b5f93a2",
   "timestamp": "2026-11-23T17:17:27+02:00",
   "tests_total": 50,
   "tests_new": 4,

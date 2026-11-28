@@ -1,6 +1,6 @@
 {
   "milestone_id": "M00",
-  "commit": "6449c2f302f0ff18131cfbe8e8ded97c2aa373ed",
+  "commit": "8463dfb3940d8200cc012980bc96464d2c5d7371",
   "implementation_summary": "Architectural freeze, core charter, threat model, capability levels, vocabulary, ADR-0001 approval, and 6 canonical JSON schemas with validated fixtures.",
   "tests": [
     {
