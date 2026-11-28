@@ -4,6 +4,10 @@ All notable changes. Format: Keep a Changelog; versions follow SemVer once 1.0 s
 
 ## [Unreleased]
 
+### Changed
+- Reorganized the repository with descriptive names (`evaluation/`, `tools/`, grouped tests and docs); new README with
+  animated diagrams and section guides.
+
 ### Added
 - Releases also push the image to Docker Hub (needs the `DOCKERHUB_TOKEN` secret).
 
@@ -11,7 +15,7 @@ All notable changes. Format: Keep a Changelog; versions follow SemVer once 1.0 s
 
 First release. Alpha: the API may change before 1.0.
 
-Current state and open gaps: `reports/milestones/STATUS-2026-11-28.md`.
+Current state and open gaps: `docs/project-status.md`.
 
 ### Added
 - Release workflow: a version tag publishes a GitHub Release and a container image after CI passes.
@@ -19,7 +23,7 @@ Current state and open gaps: `reports/milestones/STATUS-2026-11-28.md`.
   reconciliation, STM/LTM routers, LTM persistence and retrieval, adaptive retrieval (L5), index outbox and migrations,
   security (tenant ACL, PII, injection guard, deletion propagation), benchmark harness with offline MemoryCaseBench.
 - M15: `agent_memory.reliability` (load tiers, latency percentiles, backup/restore drill, G0-G7 gate evaluator) and
-  `scripts/run_m15_certification.py`.
+  `evaluation/scripts/storage_performance.py`.
 - M16: `python -m agent_memory {version,smoke}`, runnable L1/L3/L5 examples, guide, operator playbook, migration guide,
   CI workflow, license check, `py.typed`.
 - M17 (optional, stdlib-only): OpenAI-compatible providers with enforced budget triplet, framework-neutral service and chat-history adapters in `agent_memory.integrations`.

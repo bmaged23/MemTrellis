@@ -1,0 +1,14 @@
+{
+  "milestone": "M17",
+  "title": "Optional extensions",
+  "status": "PARTIAL",
+  "commit_sha": null,
+  "base_commit": "dcdac15",
+  "timestamp": "2026-11-27",
+  "tests_passed": 85,
+  "tests_failed": 0,
+  "not_delivered": [
+    "multimodal, learned routing, alternate stores: no ablation evidence"
+  ],
+  "superseded_status": "docs/project-status.md"
+}

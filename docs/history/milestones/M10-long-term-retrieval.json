@@ -1,0 +1,30 @@
+{
+  "milestone_id": "M10",
+  "commit": "e2677cc",
+  "implementation_summary": "Long-range cross-conversation LTM retrieval engine with entity alias resolution, relational graph expansion via dependency traversal, scope-safe ambiguous query rewriting, auditable explanation traces, and MemoryCaseBench synthetic benchmark fixtures.",
+  "tests": [
+    {
+      "command": "PYTHONPATH=src pytest -v tests/retrieval/test_long_term_retrieval.py",
+      "exit_code": 0
+    }
+  ],
+  "datasets": [
+    {
+      "id": "MemoryCaseBench",
+      "revision": "v1.0-synthetic",
+      "license": "MIT"
+    }
+  ],
+  "metrics": {
+    "unit_tests_passed": 3,
+    "total_suite_passed": 39,
+    "graph_expansion_recall": 1.0,
+    "alias_resolution_accuracy": 1.0,
+    "fixtures_passed": 3
+  },
+  "risks": [],
+  "status": "accepted",
+  "next_actions": [
+    "Proceed to Milestone M11: Adaptive routing and deep retrieval (Level 5)."
+  ]
+}

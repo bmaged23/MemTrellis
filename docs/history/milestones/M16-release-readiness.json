@@ -1,0 +1,14 @@
+{
+  "milestone": "M16",
+  "title": "Documentation, API polish and release readiness",
+  "status": "ACCEPTED_PREPACKAGING_NO_BENCHMARK_REPORT",
+  "commit_sha": null,
+  "base_commit": "dcdac15",
+  "timestamp": "2026-11-27",
+  "tests_passed": 85,
+  "tests_failed": 0,
+  "not_delivered": [
+    "public benchmark report, baselines, CIs, ablations; no dataset scored"
+  ],
+  "superseded_status": "docs/project-status.md"
+}

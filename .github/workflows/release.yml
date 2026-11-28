@@ -34,7 +34,7 @@ jobs:
         run: |
           set -o pipefail
           tags=$(git ls-remote --tags --refs origin | sed 's#.*refs/tags/##')
-          python scripts/check_release.py $TAG ${TAG:+$tags} | tee -a "$GITHUB_OUTPUT"
+          python tools/check_release.py $TAG ${TAG:+$tags} | tee -a "$GITHUB_OUTPUT"
       - run: pip install build && python -m build
       - run: cd dist && sha256sum * > SHA256SUMS
       - uses: actions/upload-artifact@v7
@@ -93,7 +93,7 @@ jobs:
         run: |
           if [ -z "$DOCKERHUB_TOKEN" ]; then
             if [ "$GITHUB_REF_TYPE" = "tag" ]; then
-              echo "::error::DOCKERHUB_TOKEN is not set, so the image was NOT pushed to Docker Hub (see docs/releasing.md)"
+              echo "::error::DOCKERHUB_TOKEN is not set, so the image was NOT pushed to Docker Hub (see docs/ci-cd/README.md)"
               exit 1
             fi
             echo "::warning::DOCKERHUB_TOKEN is not set: a real release would fail to push to Docker Hub"

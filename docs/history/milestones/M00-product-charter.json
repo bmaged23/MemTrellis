@@ -1,0 +1,35 @@
+{
+  "milestone_id": "M00",
+  "commit": "8463dfb3940d8200cc012980bc96464d2c5d7371",
+  "implementation_summary": "Architectural freeze, core charter, threat model, capability levels, vocabulary, ADR-0001 approval, and 6 canonical JSON schemas with validated fixtures.",
+  "tests": [
+    {
+      "command": "python3 tools/validate_schemas.py",
+      "exit_code": 0
+    }
+  ],
+  "datasets": [],
+  "metrics": {
+    "schemas_validated": 6,
+    "fixtures_validated": 6,
+    "indexing_decisions_categorized": 7,
+    "retrieval_decisions_categorized": 6,
+    "core_docs_verified": 6
+  },
+  "risks": [
+    {
+      "id": "R-01",
+      "status": "mitigated",
+      "note": "Strict JSON schema validation established for events, facts, episodes, and relations."
+    },
+    {
+      "id": "R-08",
+      "status": "mitigated",
+      "note": "Offline-first policy and zero-cloud CI default frozen in ADR-0001."
+    }
+  ],
+  "status": "accepted",
+  "next_actions": [
+    "Proceed to Milestone M01: Repository, packaging, pyproject.toml, ruff/mypy/pytest setup, protocol interfaces, and mock providers."
+  ]
+}

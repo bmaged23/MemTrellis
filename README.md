@@ -1,25 +1,70 @@
-# MemTrellis
+<div align="center">
 
-[![ci](https://github.com/bmaged23/MemTrellis/actions/workflows/ci.yml/badge.svg)](https://github.com/bmaged23/MemTrellis/actions/workflows/ci.yml)
+<img src="docs/assets/hero.svg" alt="MemTrellis: memory for AI agents. Facts, summaries and exact recall." width="100%">
 
-A memory layer for AI agents. It keeps every message in an append-only, hash-chained ledger and builds on it:
-structured facts, episode summaries, exact-text retrieval and token-bounded prompts. Plain Python with **no required
-dependencies** (SQLite from the standard library), works with any language or embedding model through small interfaces,
-and runs fully offline.
+[![CI](https://github.com/bmaged23/MemTrellis/actions/workflows/ci.yml/badge.svg)](https://github.com/bmaged23/MemTrellis/actions/workflows/ci.yml)
+[![Release](https://img.shields.io/github/v/release/bmaged23/MemTrellis?include_prereleases&sort=semver)](https://github.com/bmaged23/MemTrellis/releases)
+[![Docker Hub](https://img.shields.io/docker/pulls/bmaged23/memtrellis?logo=docker&label=Docker%20Hub)](https://hub.docker.com/r/bmaged23/memtrellis)
+[![Python](https://img.shields.io/badge/python-3.10%2B-3776AB?logo=python&logoColor=white)](pyproject.toml)
+[![License: MIT](https://img.shields.io/badge/license-MIT-green.svg)](LICENSE)
 
-> **Status: alpha (`0.1.0`).** The API may change before 1.0. Real models have been tried in small live tests
-> (Groq chat models, a local Qwen embedding model); the automated tests use stand-ins only.
-> Current state and open gaps: [`reports/milestones/STATUS-2026-11-28.md`](reports/milestones/STATUS-2026-11-28.md).
+[Quick start](#-quick-start) · [How it works](#-how-it-works) · [HTTP API](#-http-api) · [Docker](#-docker) ·
+[Evaluation](#-evaluation) · [Security](#-security) · [Documentation](#-documentation)
 
-## Install
+</div>
+
+**MemTrellis gives AI agents a memory you can inspect.** Language models forget; MemTrellis keeps every message in a
+tamper-evident ledger, turns it into current **facts** and searchable **summaries**, and hands your model the right
+part of that memory, including the **exact original words**, inside a token budget. Use it as a Python library or as a
+Docker service. The core has **no required dependencies** and runs fully offline; any language model or embedding model
+can be plugged in.
+
+> **Status: alpha (`0.1.0`).** The API may change before 1.0. See [what works and what does not](docs/project-status.md).
+
+## ✨ Highlights
+
+| | Feature | What you get |
+|---|---|---|
+| 🧾 | **The original words are kept** | An append-only, hash-chained ledger is the source of truth |
+| 🎯 | **Planned retrieval** | Each question gets facts, summaries or the exact messages |
+| 🔁 | **Facts that stay current** | Updates replace old values; tentative claims never overwrite confirmed ones |
+| 🛡️ | **Memory is untrusted data** | Escaped and never sent as instructions; optional personal-data redaction |
+| 🗑️ | **Deletion that follows through** | A deleted message also leaves summaries and derived facts |
+| 🔌 | **Bring any model** | Small interfaces; OpenAI-compatible and Hugging Face adapters included |
+
+## 🧠 How it works
+
+<img src="docs/assets/workflow.svg" alt="Write path: message, event ledger, episodes and facts, SQLite. Read path: question, planner, facts, summaries or exact messages, prompt." width="100%">
+
+<img src="docs/assets/query-planner.svg" alt="The planner routes each kind of question to facts, summaries or original messages." width="100%">
+
+| Your question needs | MemTrellis retrieves |
+|---|---|
+| a current value or decision | **facts** |
+| an overview, history or reasons | **summaries** of the most relevant episodes |
+| exact wording, commands, numbers | the **original messages**, with date and speaker |
+| a chain of linked facts (`multi_step="auto"`) | one **extra search round** from what was found |
+
+📖 **Read more:** [Architecture overview](docs/architecture/overview.md) · [Source code map](src/agent_memory/README.md)
+
+## 🚀 Quick start
+
+### Run the service with Docker
 
 ```bash
-pip install .            # from a checkout; not published to PyPI
-pip install '.[hf]'      # optional: local Hugging Face embedding models
-python -m agent_memory smoke
+KEY=$(python3 -c "import secrets;print(secrets.token_urlsafe(32))")
+docker run -d --name memtrellis -p 127.0.0.1:8000:8000 \
+  -e MEMTRELLIS_API_KEYS="$KEY:my-tenant" -v memtrellis-data:/data \
+  bmaged23/memtrellis:0.1.0
 ```
 
-## Quickstart (offline, no model)
+### Or use it as a Python library
+
+```bash
+git clone https://github.com/bmaged23/MemTrellis && cd MemTrellis
+pip install .                     # not on PyPI yet
+python -m agent_memory smoke
+```
 
 ```python
 import asyncio
@@ -36,89 +81,146 @@ async def main():
 asyncio.run(main())
 ```
 
-## With models
+**Add models** to get automatic facts, written summaries and semantic search (cloud calls **spend tokens** and stay off
+until you enable them):
 
 ```python
 from agent_memory.api.engine import MemoryEngine
-from agent_memory.integrations.hf_embeddings import HuggingFaceEmbeddings
+from agent_memory.integrations.hf_embeddings import HuggingFaceEmbeddings      # pip install '.[hf]'
 from agent_memory.integrations.openai_compat import BudgetTriplet, OpenAICompatibleLLM
 
 llm = OpenAICompatibleLLM("https://api.groq.com/openai/v1", "qwen/qwen3.8-27b", API_KEY,
                           BudgetTriplet(max_requests=1000, max_tokens=500_000, max_estimated_spend_usd=5.0),
-                          enabled=True)                  # cloud calls are off unless you enable them
+                          enabled=True)
 engine = MemoryEngine(db_path="memory.db", llm_provider=llm, embedding_provider=HuggingFaceEmbeddings())
 ```
 
-With a model, facts and summaries are produced automatically (**this spends tokens**). Any object implementing
-`LLMProvider`, `EmbeddingProvider` or `TokenCounter` (`agent_memory.core.protocols`) works.
+📖 **Read more:** [Usage guide](docs/guides/usage-guide.md) · [Runnable examples](examples/README.md)
 
-## Run as a service (Docker)
+## 🌐 HTTP API
+
+Use MemTrellis from any language. Each API key is locked to one tenant.
+
+| Method and path | Purpose |
+|---|---|
+| `POST /v1/messages` | Store a message |
+| `POST /v1/context` | Get a prompt with memory, within a token budget |
+| `POST /v1/retrieve` | Get facts, summaries or original messages |
+| `GET` · `POST /v1/facts` | Read or record facts |
+| `DELETE /v1/messages/{event_id}` | Delete a message and what was derived from it |
+
+It is a **server-to-server** API: add your own TLS and rate limiting, and never give keys to end users.
+
+📖 **Read more:** [HTTP API reference](docs/api/README.md)
+
+## 🐳 Docker
+
+**Image:** [**hub.docker.com/r/bmaged23/memtrellis**](https://hub.docker.com/r/bmaged23/memtrellis) ·
+also `ghcr.io/bmaged23/memtrellis`
 
 ```bash
-cp .env.example .env      # set MEMTRELLIS_API_KEYS=<24+ char key>:<tenant>
-docker compose up --build # http://127.0.0.1:8000
+docker pull bmaged23/memtrellis:0.1.0
+cp .env.example .env && docker compose up --build        # or build it from this repository
 ```
 
-A web API for any language; server-to-server only, one worker, bring your own TLS. See [docs/server.md](docs/server.md).
+Runs as a non-root user; the compose file adds a read-only file system and no extra privileges. No models are inside
+the image.
 
-## What happens automatically
+📖 **Read more:** [Docker guide](docker/README.md)
 
-| You call | The engine does |
+## 📊 Evaluation
+
+Measured with this project's own scripts; every number below has its raw result file in the repository.
+**These are not official benchmark scores.**
+
+### 1. Finding the right conversations
+
+<img src="docs/assets/chart-session-retrieval.svg" alt="All correct sessions in the top 5: BM25 81.9%, hybrid 88.7%, embeddings 92.1%." width="100%">
+
+### 2. Putting the evidence in front of the model
+
+<img src="docs/assets/chart-evidence-selection.svg" alt="All evidence messages selected: earlier default 65.1%, ten messages 80.6%, current default 84.9%." width="100%">
+
+### 3. Questions that need linked facts
+
+<img src="docs/assets/chart-linked-facts.svg" alt="Linked facts: never 38.8%, always 52.9%, auto 49.4%. Conversations: never 84.9%, always 76.7%, auto 83.7%." width="100%">
+
+### Summary
+
+| What was tested | Result | Size of test | Raw results |
+|---|---|---|---|
+| All correct sessions in top 5 (LongMemEval-S) | **92.1%** with embeddings, 81.9% keyword | 470 questions | [json](evaluation/results/retrieval/longmemeval-sessions.json) |
+| All evidence messages selected | 65.1% → **84.9%** | 278 held-out | [json](evaluation/results/retrieval/longmemeval-evidence-selection.json) |
+| Answers from original messages | **39 of 44** correct (36 with earlier settings; difference not significant) | 44 questions | [json](evaluation/results/answers/longmemeval-retrieval-settings-comparison.json) |
+| Linked facts, planner decides | 38.8% → **49.4%** | 85 questions | [json](evaluation/results/linked-facts/multi-step-planner-switch.json) |
+| Chained facts, single search (MemoryAgentBench) | 56% → 17% as facts grow, **a known weakness** | 400 questions | [json](evaluation/results/linked-facts/memoryagentbench-conflicts.json) |
+| Search over 10,000 stored vectors | about **40 ms** with numpy | synthetic | [details](docs/guides/usage-guide.md#10-embeddings-are-optional) |
+
+Embedding model: `Qwen3-Embedding-0.6B`. Not yet measured: answers from summaries, and quality in languages other than
+English.
+
+📖 **Read more:** [**Evaluation hub: methods, all results, how to reproduce**](evaluation/README.md)
+
+## 🔒 Security
+
+- Retrieved memory is sent as escaped, **untrusted data**, never as a system instruction.
+- Every read is scoped by tenant; `engine.session(...)` locks a handle to one tenant and project.
+- Optional redaction (`redact_pii`) and blocking of suspected prompt injections.
+- Injection and personal-data detection are **limited** and not a complete defense; authentication is your job.
+
+📖 **Read more:** [Security in the guide](docs/guides/usage-guide.md#8-security) ·
+[Threat model](docs/design/threat-model.md) · [Reporting a vulnerability](SECURITY.md)
+
+## 🔄 CI/CD
+
+<img src="docs/assets/ci-cd-pipeline.svg" alt="Push, test, check, build, and publish only on version tags." width="100%">
+
+GitHub Actions tests every change. A version tag publishes a GitHub Release and the container images.
+
+📖 **Read more:** [CI/CD and releasing](docs/ci-cd/README.md)
+
+## 🗂️ Project structure
+
+```text
+MemTrellis/
+├── src/agent_memory/     the library and HTTP service        → src/agent_memory/README.md
+├── examples/             runnable, offline examples          → examples/README.md
+├── evaluation/           benchmark scripts, data, results    → evaluation/README.md
+├── tests/                test suite, grouped by area         → tests/README.md
+├── docs/                 guides, API, design, history        → docs/README.md
+├── docker/               image notes and pinned versions     → docker/README.md
+├── schemas/              JSON schemas and examples
+├── tools/                repository checks and diagrams
+├── Dockerfile · compose.yaml · pyproject.toml
+└── .github/workflows/    CI and release pipelines
+```
+
+## 📚 Documentation
+
+| If you want to… | Read |
 |---|---|
-| `ingest` | Stores the message; marks it for indexing and (with a model) fact extraction |
-| `retrieve` / `build_context` | Chooses facts, summaries or original messages; builds a prompt within the token budget |
-| `start_background_indexing` | Summarizes, embeds and extracts as messages arrive (async applications) |
-| `session(tenant, user, project)` | Returns a handle locked to that scope; its `delete_event` also removes derived data |
+| Use the library | [Usage guide](docs/guides/usage-guide.md) |
+| Call it over HTTP | [HTTP API](docs/api/README.md) |
+| Run and back it up | [Operations](docs/guides/operations.md) · [Migration](docs/guides/migration.md) |
+| Understand the design | [Overview](docs/architecture/overview.md) · [Design documents](docs/README.md#design-documents) |
+| Know its limits | [Project status](docs/project-status.md) |
+| Everything | [**Documentation index**](docs/README.md) |
 
-| Needed | Without a model | With a model / embedder |
-|---|---|---|
-| Search | BM25 keyword ranking | Embedding similarity |
-| Summaries | The original text | Written by the model |
-| Facts | You commit them yourself | Extracted automatically |
-| Choosing what to retrieve | Phrase rules (English by default, configurable) | Model decides when rules are unsure |
+## ⚠️ Known limits
 
-**You connect these yourself:** the long-term store and promotion router, the adaptive (L5) retriever, relations, the
-index outbox and worker, and backups.
+- Run **one process per worker**; threads sharing one interpreter degraded sharply in measurements.
+- Search compares the query with every stored vector; there is no approximate-nearest-neighbour index.
+- The long-term store, adaptive retriever and index outbox are tested components that you connect yourself.
+- No schema migration tool before 1.0.
 
-## Security
+## 🤝 Contributing
 
-Retrieved memory is sent as escaped, **untrusted data**, never as a system instruction. Suspected injections are
-flagged (blocking optional). Personal-data redaction is optional (`redact_pii`). Every read is scoped by tenant.
-Injection and personal-data patterns are limited (mostly English and US formats) and are not a complete defense;
-authentication is your application's job. Details: [guide, Security](docs/guide.md#8-security).
-
-## Measured results
-
-Own scripts and scorers; **none of these are official benchmark scores**. Details in [the guide](docs/guide.md).
-
-| Test | Result |
-|---|---|
-| LongMemEval-S: all correct sessions in top 5 (470 questions) | BM25 81.9%, embeddings 92.1% |
-| LongMemEval-S: all evidence messages selected (278 held-out) | 84.9% with default settings |
-| LongMemEval-S: answers from original messages (44 questions) | 39 correct (89%); small sample |
-| MemoryAgentBench conflict facts: answer text in top 20 (retrieval only) | one-step 100%; multi-step 56% to 17% as facts grow from 455 to 18,332 |
-
-Embeddings: `Qwen3-Embedding-0.6B`; answers: `qwen3.8-27b`, judged by another model. Summary-based answering has not
-been measured. The library's `LongMemEval` / `MemoryAgentBench` adapter classes are still stubs; the numbers come from
-`scripts/`.
-
-## Known limits
-
-- Prefer **one process per worker**: threads sharing one interpreter degraded sharply in measurements.
-- Search compares the query with every stored vector: about 40 ms at 10,000 items with `numpy` (`.[fast]`), about
-  275 ms without it. There is no approximate-nearest-neighbour index.
-- Questions that need chains of facts retrieve poorly by default. `multi_step=1` helps them (32.5% to 51%) but hurts
-  ordinary conversation questions (84.9% to 76.3%), so it is opt-in. `multi_step="auto"` lets the model planner decide per question (linked facts 38.8% to 49.4%,
-  conversations 84.9% to 83.7%) ([details](docs/guide.md#questions-that-need-linked-facts-multi_step)).
-- Pre-1.0: no schema migration tool ([migration notes](docs/migration.md)).
-
-## Development
+Issues and pull requests are welcome. See [CONTRIBUTING.md](CONTRIBUTING.md).
 
 ```bash
-python -m venv .venv && . .venv/bin/activate && pip install -e '.[dev]'
-pytest                                   # offline, no credentials
-ruff check . && mypy src --python-version 3.10 --ignore-missing-imports
-python scripts/check_licenses.py
+pip install -e '.[dev,server]' && pytest
 ```
 
-[Project overview](docs/project-overview.md) · [Guide](docs/guide.md) · [HTTP service](docs/server.md) · [Releasing](docs/releasing.md) · [Operator playbook](docs/operator-playbook.md) · [Changelog](CHANGELOG.md) · [Third-party notices](NOTICE.md) · MIT licensed.
+## 📄 License
+
+[MIT](LICENSE) © 2026 Bola Nessim · [Third-party notices](NOTICE.md) · [Changelog](CHANGELOG.md)

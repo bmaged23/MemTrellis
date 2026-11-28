@@ -58,5 +58,8 @@ addopts = "-v --strict-markers"
 line-length = 120
 target-version = "py310"
 
+[tool.ruff.lint.per-file-ignores]
+"tools/make_diagrams.py" = ["E501"]  # SVG templates
+
 [tool.ruff.lint]
 select = ["E", "F", "W", "I"]

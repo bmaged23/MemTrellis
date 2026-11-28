@@ -20,7 +20,9 @@ jobs:
       - run: pip install -e '.[dev,server]'
       - run: pytest            # offline; no credentials or network needed
       - run: python -m agent_memory smoke
-      - run: python scripts/check_licenses.py
+      - run: python tools/check_licenses.py
+      - run: python tools/make_diagrams.py --check   # charts must match the result files
+      - run: python tools/validate_schemas.py
   lint:
     runs-on: ubuntu-latest
     steps:
