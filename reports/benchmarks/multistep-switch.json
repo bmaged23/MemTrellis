@@ -1,0 +1,2338 @@
+{
+ "label": "LIVE planner switch for multi-step retrieval, own measures",
+ "timestamp": "2026-11-28T01:47:15.162349+00:00",
+ "planner_model": "openai/gpt-oss-120b",
+ "question_limit": 200,
+ "instruction": "Also include \"linked\": bool. linked is true only when the query refers to something indirectly, so one stored statement must be found first to know what to look up next (asking a property of a thing that is itself described through another relation). It is false when the query names what it asks about, even if the answer needs several statements about it, such as counting, comparing, ordering or finding the latest.\n",
+ "stopped": null,
+ "tokens_this_run": 113974,
+ "results": {
+  "multi_hop": {
+   "n": 85,
+   "switched_on": 73,
+   "never": 0.3882,
+   "always": 0.5294,
+   "auto": 0.4941,
+   "unusable_replies": 0,
+   "auto_minus_never_ci95": [
+    0.1059,
+    0.0235,
+    0.1882
+   ]
+  },
+  "conversation": {
+   "n": 86,
+   "switched_on": 14,
+   "never": 0.8488,
+   "always": 0.7674,
+   "auto": 0.8372,
+   "unusable_replies": 0,
+   "auto_minus_never_ci95": [
+    -0.0116,
+    -0.0349,
+    0.0
+   ]
+  },
+  "one_hop": {
+   "n": 29,
+   "switched_on": 0,
+   "never": 1.0,
+   "always": 1.0,
+   "auto": 1.0,
+   "unusable_replies": 0,
+   "auto_minus_never_ci95": [
+    0.0,
+    0.0,
+    0.0
+   ]
+  }
+ },
+ "per_question": [
+  {
+   "id": "factconsolidation_mh_6k:1",
+   "group": "multi_hop",
+   "hit": [
+    1,
+    1
+   ],
+   "linked": true,
+   "decided_by": "llm",
+   "unusable_reply": false
+  },
+  {
+   "id": "factconsolidation_mh_6k:61",
+   "group": "multi_hop",
+   "hit": [
+    1,
+    1
+   ],
+   "linked": false,
+   "decided_by": "llm",
+   "unusable_reply": false
+  },
+  {
+   "id": "factconsolidation_mh_6k:15",
+   "group": "multi_hop",
+   "hit": [
+    1,
+    0
+   ],
+   "linked": false,
+   "decided_by": "llm",
+   "unusable_reply": false
+  },
+  {
+   "id": "factconsolidation_mh_6k:51",
+   "group": "multi_hop",
+   "hit": [
+    0,
+    1
+   ],
+   "linked": false,
+   "decided_by": "llm",
+   "unusable_reply": false
+  },
+  {
+   "id": "factconsolidation_mh_6k:19",
+   "group": "multi_hop",
+   "hit": [
+    0,
+    0
+   ],
+   "linked": true,
+   "decided_by": "llm",
+   "unusable_reply": false
+  },
+  {
+   "id": "factconsolidation_mh_6k:87",
+   "group": "multi_hop",
+   "hit": [
+    0,
+    0
+   ],
+   "linked": true,
+   "decided_by": "llm",
+   "unusable_reply": false
+  },
+  {
+   "id": "factconsolidation_mh_6k:5",
+   "group": "multi_hop",
+   "hit": [
+    1,
+    1
+   ],
+   "linked": true,
+   "decided_by": "llm",
+   "unusable_reply": false
+  },
+  {
+   "id": "factconsolidation_mh_6k:17",
+   "group": "multi_hop",
+   "hit": [
+    0,
+    1
+   ],
+   "linked": true,
+   "decided_by": "llm",
+   "unusable_reply": false
+  },
+  {
+   "id": "factconsolidation_mh_6k:95",
+   "group": "multi_hop",
+   "hit": [
+    1,
+    1
+   ],
+   "linked": true,
+   "decided_by": "llm",
+   "unusable_reply": false
+  },
+  {
+   "id": "factconsolidation_mh_6k:69",
+   "group": "multi_hop",
+   "hit": [
+    1,
+    1
+   ],
+   "linked": true,
+   "decided_by": "llm",
+   "unusable_reply": false
+  },
+  {
+   "id": "factconsolidation_mh_6k:29",
+   "group": "multi_hop",
+   "hit": [
+    0,
+    1
+   ],
+   "linked": true,
+   "decided_by": "llm",
+   "unusable_reply": false
+  },
+  {
+   "id": "factconsolidation_mh_6k:85",
+   "group": "multi_hop",
+   "hit": [
+    0,
+    0
+   ],
+   "linked": true,
+   "decided_by": "llm",
+   "unusable_reply": false
+  },
+  {
+   "id": "factconsolidation_mh_6k:91",
+   "group": "multi_hop",
+   "hit": [
+    1,
+    0
+   ],
+   "linked": true,
+   "decided_by": "llm",
+   "unusable_reply": false
+  },
+  {
+   "id": "factconsolidation_mh_6k:89",
+   "group": "multi_hop",
+   "hit": [
+    1,
+    1
+   ],
+   "linked": true,
+   "decided_by": "llm",
+   "unusable_reply": false
+  },
+  {
+   "id": "factconsolidation_mh_6k:7",
+   "group": "multi_hop",
+   "hit": [
+    1,
+    1
+   ],
+   "linked": true,
+   "decided_by": "llm",
+   "unusable_reply": false
+  },
+  {
+   "id": "factconsolidation_mh_6k:77",
+   "group": "multi_hop",
+   "hit": [
+    0,
+    0
+   ],
+   "linked": true,
+   "decided_by": "llm",
+   "unusable_reply": false
+  },
+  {
+   "id": "factconsolidation_mh_6k:79",
+   "group": "multi_hop",
+   "hit": [
+    1,
+    1
+   ],
+   "linked": false,
+   "decided_by": "llm",
+   "unusable_reply": false
+  },
+  {
+   "id": "factconsolidation_mh_6k:57",
+   "group": "multi_hop",
+   "hit": [
+    1,
+    1
+   ],
+   "linked": true,
+   "decided_by": "llm",
+   "unusable_reply": false
+  },
+  {
+   "id": "factconsolidation_mh_6k:53",
+   "group": "multi_hop",
+   "hit": [
+    1,
+    1
+   ],
+   "linked": true,
+   "decided_by": "llm",
+   "unusable_reply": false
+  },
+  {
+   "id": "factconsolidation_mh_6k:13",
+   "group": "multi_hop",
+   "hit": [
+    1,
+    1
+   ],
+   "linked": true,
+   "decided_by": "llm",
+   "unusable_reply": false
+  },
+  {
+   "id": "factconsolidation_mh_6k:37",
+   "group": "multi_hop",
+   "hit": [
+    1,
+    1
+   ],
+   "linked": true,
+   "decided_by": "llm",
+   "unusable_reply": false
+  },
+  {
+   "id": "factconsolidation_mh_6k:73",
+   "group": "multi_hop",
+   "hit": [
+    1,
+    0
+   ],
+   "linked": true,
+   "decided_by": "llm",
+   "unusable_reply": false
+  },
+  {
+   "id": "factconsolidation_mh_6k:71",
+   "group": "multi_hop",
+   "hit": [
+    1,
+    1
+   ],
+   "linked": true,
+   "decided_by": "llm",
+   "unusable_reply": false
+  },
+  {
+   "id": "factconsolidation_mh_6k:99",
+   "group": "multi_hop",
+   "hit": [
+    1,
+    0
+   ],
+   "linked": true,
+   "decided_by": "llm",
+   "unusable_reply": false
+  },
+  {
+   "id": "factconsolidation_mh_6k:49",
+   "group": "multi_hop",
+   "hit": [
+    0,
+    1
+   ],
+   "linked": true,
+   "decided_by": "llm",
+   "unusable_reply": false
+  },
+  {
+   "id": "factconsolidation_mh_6k:25",
+   "group": "multi_hop",
+   "hit": [
+    1,
+    1
+   ],
+   "linked": true,
+   "decided_by": "llm",
+   "unusable_reply": false
+  },
+  {
+   "id": "factconsolidation_mh_6k:21",
+   "group": "multi_hop",
+   "hit": [
+    1,
+    1
+   ],
+   "linked": true,
+   "decided_by": "llm",
+   "unusable_reply": false
+  },
+  {
+   "id": "factconsolidation_mh_6k:97",
+   "group": "multi_hop",
+   "hit": [
+    1,
+    1
+   ],
+   "linked": true,
+   "decided_by": "llm",
+   "unusable_reply": false
+  },
+  {
+   "id": "factconsolidation_mh_6k:45",
+   "group": "multi_hop",
+   "hit": [
+    1,
+    1
+   ],
+   "linked": true,
+   "decided_by": "llm",
+   "unusable_reply": false
+  },
+  {
+   "id": "factconsolidation_mh_6k:47",
+   "group": "multi_hop",
+   "hit": [
+    0,
+    0
+   ],
+   "linked": true,
+   "decided_by": "llm",
+   "unusable_reply": false
+  },
+  {
+   "id": "factconsolidation_mh_32k:1",
+   "group": "multi_hop",
+   "hit": [
+    0,
+    0
+   ],
+   "linked": true,
+   "decided_by": "llm",
+   "unusable_reply": false
+  },
+  {
+   "id": "factconsolidation_mh_32k:61",
+   "group": "multi_hop",
+   "hit": [
+    0,
+    0
+   ],
+   "linked": true,
+   "decided_by": "llm",
+   "unusable_reply": false
+  },
+  {
+   "id": "factconsolidation_mh_32k:15",
+   "group": "multi_hop",
+   "hit": [
+    0,
+    0
+   ],
+   "linked": false,
+   "decided_by": "llm",
+   "unusable_reply": false
+  },
+  {
+   "id": "factconsolidation_mh_32k:51",
+   "group": "multi_hop",
+   "hit": [
+    1,
+    1
+   ],
+   "linked": true,
+   "decided_by": "llm",
+   "unusable_reply": false
+  },
+  {
+   "id": "factconsolidation_mh_32k:19",
+   "group": "multi_hop",
+   "hit": [
+    0,
+    0
+   ],
+   "linked": true,
+   "decided_by": "llm",
+   "unusable_reply": false
+  },
+  {
+   "id": "factconsolidation_mh_32k:87",
+   "group": "multi_hop",
+   "hit": [
+    0,
+    0
+   ],
+   "linked": true,
+   "decided_by": "llm",
+   "unusable_reply": false
+  },
+  {
+   "id": "factconsolidation_mh_32k:5",
+   "group": "multi_hop",
+   "hit": [
+    0,
+    0
+   ],
+   "linked": true,
+   "decided_by": "llm",
+   "unusable_reply": false
+  },
+  {
+   "id": "factconsolidation_mh_32k:17",
+   "group": "multi_hop",
+   "hit": [
+    0,
+    0
+   ],
+   "linked": false,
+   "decided_by": "llm",
+   "unusable_reply": false
+  },
+  {
+   "id": "factconsolidation_mh_32k:95",
+   "group": "multi_hop",
+   "hit": [
+    0,
+    0
+   ],
+   "linked": true,
+   "decided_by": "llm",
+   "unusable_reply": false
+  },
+  {
+   "id": "factconsolidation_mh_32k:69",
+   "group": "multi_hop",
+   "hit": [
+    1,
+    1
+   ],
+   "linked": true,
+   "decided_by": "llm",
+   "unusable_reply": false
+  },
+  {
+   "id": "factconsolidation_mh_32k:29",
+   "group": "multi_hop",
+   "hit": [
+    0,
+    1
+   ],
+   "linked": false,
+   "decided_by": "llm",
+   "unusable_reply": false
+  },
+  {
+   "id": "factconsolidation_mh_32k:85",
+   "group": "multi_hop",
+   "hit": [
+    1,
+    1
+   ],
+   "linked": true,
+   "decided_by": "llm",
+   "unusable_reply": false
+  },
+  {
+   "id": "factconsolidation_mh_32k:91",
+   "group": "multi_hop",
+   "hit": [
+    0,
+    0
+   ],
+   "linked": true,
+   "decided_by": "llm",
+   "unusable_reply": false
+  },
+  {
+   "id": "factconsolidation_mh_32k:89",
+   "group": "multi_hop",
+   "hit": [
+    1,
+    1
+   ],
+   "linked": true,
+   "decided_by": "llm",
+   "unusable_reply": false
+  },
+  {
+   "id": "factconsolidation_mh_32k:7",
+   "group": "multi_hop",
+   "hit": [
+    0,
+    1
+   ],
+   "linked": true,
+   "decided_by": "llm",
+   "unusable_reply": false
+  },
+  {
+   "id": "factconsolidation_mh_32k:77",
+   "group": "multi_hop",
+   "hit": [
+    1,
+    1
+   ],
+   "linked": true,
+   "decided_by": "llm",
+   "unusable_reply": false
+  },
+  {
+   "id": "factconsolidation_mh_32k:79",
+   "group": "multi_hop",
+   "hit": [
+    0,
+    0
+   ],
+   "linked": true,
+   "decided_by": "llm",
+   "unusable_reply": false
+  },
+  {
+   "id": "factconsolidation_mh_32k:57",
+   "group": "multi_hop",
+   "hit": [
+    0,
+    1
+   ],
+   "linked": true,
+   "decided_by": "llm",
+   "unusable_reply": false
+  },
+  {
+   "id": "factconsolidation_mh_32k:53",
+   "group": "multi_hop",
+   "hit": [
+    1,
+    1
+   ],
+   "linked": false,
+   "decided_by": "llm",
+   "unusable_reply": false
+  },
+  {
+   "id": "factconsolidation_mh_32k:13",
+   "group": "multi_hop",
+   "hit": [
+    1,
+    1
+   ],
+   "linked": true,
+   "decided_by": "llm",
+   "unusable_reply": false
+  },
+  {
+   "id": "factconsolidation_mh_32k:37",
+   "group": "multi_hop",
+   "hit": [
+    0,
+    0
+   ],
+   "linked": true,
+   "decided_by": "llm",
+   "unusable_reply": false
+  },
+  {
+   "id": "factconsolidation_mh_32k:73",
+   "group": "multi_hop",
+   "hit": [
+    0,
+    0
+   ],
+   "linked": true,
+   "decided_by": "llm",
+   "unusable_reply": false
+  },
+  {
+   "id": "factconsolidation_mh_32k:71",
+   "group": "multi_hop",
+   "hit": [
+    0,
+    1
+   ],
+   "linked": true,
+   "decided_by": "llm",
+   "unusable_reply": false
+  },
+  {
+   "id": "factconsolidation_mh_32k:99",
+   "group": "multi_hop",
+   "hit": [
+    0,
+    0
+   ],
+   "linked": true,
+   "decided_by": "llm",
+   "unusable_reply": false
+  },
+  {
+   "id": "factconsolidation_mh_32k:49",
+   "group": "multi_hop",
+   "hit": [
+    0,
+    1
+   ],
+   "linked": true,
+   "decided_by": "llm",
+   "unusable_reply": false
+  },
+  {
+   "id": "factconsolidation_mh_32k:25",
+   "group": "multi_hop",
+   "hit": [
+    1,
+    1
+   ],
+   "linked": true,
+   "decided_by": "llm",
+   "unusable_reply": false
+  },
+  {
+   "id": "factconsolidation_mh_32k:21",
+   "group": "multi_hop",
+   "hit": [
+    1,
+    1
+   ],
+   "linked": true,
+   "decided_by": "llm",
+   "unusable_reply": false
+  },
+  {
+   "id": "factconsolidation_mh_32k:97",
+   "group": "multi_hop",
+   "hit": [
+    0,
+    0
+   ],
+   "linked": true,
+   "decided_by": "llm",
+   "unusable_reply": false
+  },
+  {
+   "id": "factconsolidation_mh_32k:45",
+   "group": "multi_hop",
+   "hit": [
+    0,
+    1
+   ],
+   "linked": true,
+   "decided_by": "llm",
+   "unusable_reply": false
+  },
+  {
+   "id": "factconsolidation_mh_32k:47",
+   "group": "multi_hop",
+   "hit": [
+    0,
+    0
+   ],
+   "linked": true,
+   "decided_by": "llm",
+   "unusable_reply": false
+  },
+  {
+   "id": "factconsolidation_mh_64k:1",
+   "group": "multi_hop",
+   "hit": [
+    0,
+    0
+   ],
+   "linked": false,
+   "decided_by": "llm",
+   "unusable_reply": false
+  },
+  {
+   "id": "factconsolidation_mh_64k:61",
+   "group": "multi_hop",
+   "hit": [
+    0,
+    0
+   ],
+   "linked": true,
+   "decided_by": "llm",
+   "unusable_reply": false
+  },
+  {
+   "id": "factconsolidation_mh_64k:15",
+   "group": "multi_hop",
+   "hit": [
+    0,
+    1
+   ],
+   "linked": true,
+   "decided_by": "llm",
+   "unusable_reply": false
+  },
+  {
+   "id": "factconsolidation_mh_64k:51",
+   "group": "multi_hop",
+   "hit": [
+    0,
+    0
+   ],
+   "linked": true,
+   "decided_by": "llm",
+   "unusable_reply": false
+  },
+  {
+   "id": "factconsolidation_mh_64k:19",
+   "group": "multi_hop",
+   "hit": [
+    0,
+    1
+   ],
+   "linked": true,
+   "decided_by": "llm",
+   "unusable_reply": false
+  },
+  {
+   "id": "factconsolidation_mh_64k:87",
+   "group": "multi_hop",
+   "hit": [
+    1,
+    1
+   ],
+   "linked": true,
+   "decided_by": "llm",
+   "unusable_reply": false
+  },
+  {
+   "id": "factconsolidation_mh_64k:5",
+   "group": "multi_hop",
+   "hit": [
+    0,
+    0
+   ],
+   "linked": true,
+   "decided_by": "llm",
+   "unusable_reply": false
+  },
+  {
+   "id": "factconsolidation_mh_64k:17",
+   "group": "multi_hop",
+   "hit": [
+    0,
+    0
+   ],
+   "linked": true,
+   "decided_by": "llm",
+   "unusable_reply": false
+  },
+  {
+   "id": "factconsolidation_mh_64k:95",
+   "group": "multi_hop",
+   "hit": [
+    0,
+    0
+   ],
+   "linked": true,
+   "decided_by": "llm",
+   "unusable_reply": false
+  },
+  {
+   "id": "factconsolidation_mh_64k:69",
+   "group": "multi_hop",
+   "hit": [
+    1,
+    1
+   ],
+   "linked": true,
+   "decided_by": "llm",
+   "unusable_reply": false
+  },
+  {
+   "id": "factconsolidation_mh_64k:29",
+   "group": "multi_hop",
+   "hit": [
+    0,
+    0
+   ],
+   "linked": true,
+   "decided_by": "llm",
+   "unusable_reply": false
+  },
+  {
+   "id": "factconsolidation_mh_64k:85",
+   "group": "multi_hop",
+   "hit": [
+    0,
+    0
+   ],
+   "linked": true,
+   "decided_by": "llm",
+   "unusable_reply": false
+  },
+  {
+   "id": "factconsolidation_mh_64k:91",
+   "group": "multi_hop",
+   "hit": [
+    0,
+    1
+   ],
+   "linked": false,
+   "decided_by": "llm",
+   "unusable_reply": false
+  },
+  {
+   "id": "factconsolidation_mh_64k:89",
+   "group": "multi_hop",
+   "hit": [
+    0,
+    0
+   ],
+   "linked": true,
+   "decided_by": "llm",
+   "unusable_reply": false
+  },
+  {
+   "id": "factconsolidation_mh_64k:7",
+   "group": "multi_hop",
+   "hit": [
+    0,
+    0
+   ],
+   "linked": false,
+   "decided_by": "llm",
+   "unusable_reply": false
+  },
+  {
+   "id": "factconsolidation_mh_64k:77",
+   "group": "multi_hop",
+   "hit": [
+    0,
+    1
+   ],
+   "linked": true,
+   "decided_by": "llm",
+   "unusable_reply": false
+  },
+  {
+   "id": "factconsolidation_mh_64k:79",
+   "group": "multi_hop",
+   "hit": [
+    0,
+    0
+   ],
+   "linked": true,
+   "decided_by": "llm",
+   "unusable_reply": false
+  },
+  {
+   "id": "factconsolidation_mh_64k:57",
+   "group": "multi_hop",
+   "hit": [
+    0,
+    0
+   ],
+   "linked": true,
+   "decided_by": "llm",
+   "unusable_reply": false
+  },
+  {
+   "id": "factconsolidation_mh_64k:53",
+   "group": "multi_hop",
+   "hit": [
+    0,
+    1
+   ],
+   "linked": false,
+   "decided_by": "llm",
+   "unusable_reply": false
+  },
+  {
+   "id": "factconsolidation_mh_64k:13",
+   "group": "multi_hop",
+   "hit": [
+    0,
+    0
+   ],
+   "linked": true,
+   "decided_by": "llm",
+   "unusable_reply": false
+  },
+  {
+   "id": "factconsolidation_mh_64k:37",
+   "group": "multi_hop",
+   "hit": [
+    0,
+    1
+   ],
+   "linked": true,
+   "decided_by": "llm",
+   "unusable_reply": false
+  },
+  {
+   "id": "factconsolidation_mh_64k:73",
+   "group": "multi_hop",
+   "hit": [
+    1,
+    1
+   ],
+   "linked": true,
+   "decided_by": "llm",
+   "unusable_reply": false
+  },
+  {
+   "id": "factconsolidation_mh_64k:71",
+   "group": "multi_hop",
+   "hit": [
+    0,
+    0
+   ],
+   "linked": true,
+   "decided_by": "llm",
+   "unusable_reply": false
+  },
+  {
+   "id": "factconsolidation_mh_64k:99",
+   "group": "multi_hop",
+   "hit": [
+    0,
+    0
+   ],
+   "linked": true,
+   "decided_by": "llm",
+   "unusable_reply": false
+  },
+  {
+   "id": "factconsolidation_mh_64k:49",
+   "group": "multi_hop",
+   "hit": [
+    0,
+    0
+   ],
+   "linked": true,
+   "decided_by": "llm",
+   "unusable_reply": false
+  },
+  {
+   "id": "factconsolidation_sh_6k:1",
+   "group": "one_hop",
+   "hit": [
+    1,
+    1
+   ],
+   "linked": false,
+   "decided_by": "llm",
+   "unusable_reply": false
+  },
+  {
+   "id": "factconsolidation_sh_6k:61",
+   "group": "one_hop",
+   "hit": [
+    1,
+    1
+   ],
+   "linked": false,
+   "decided_by": "llm",
+   "unusable_reply": false
+  },
+  {
+   "id": "factconsolidation_sh_6k:15",
+   "group": "one_hop",
+   "hit": [
+    1,
+    1
+   ],
+   "linked": false,
+   "decided_by": "llm",
+   "unusable_reply": false
+  },
+  {
+   "id": "factconsolidation_sh_6k:51",
+   "group": "one_hop",
+   "hit": [
+    1,
+    1
+   ],
+   "linked": false,
+   "decided_by": "llm",
+   "unusable_reply": false
+  },
+  {
+   "id": "factconsolidation_sh_6k:19",
+   "group": "one_hop",
+   "hit": [
+    1,
+    1
+   ],
+   "linked": false,
+   "decided_by": "llm",
+   "unusable_reply": false
+  },
+  {
+   "id": "factconsolidation_sh_6k:87",
+   "group": "one_hop",
+   "hit": [
+    1,
+    1
+   ],
+   "linked": false,
+   "decided_by": "llm",
+   "unusable_reply": false
+  },
+  {
+   "id": "factconsolidation_sh_6k:5",
+   "group": "one_hop",
+   "hit": [
+    1,
+    1
+   ],
+   "linked": false,
+   "decided_by": "llm",
+   "unusable_reply": false
+  },
+  {
+   "id": "factconsolidation_sh_6k:17",
+   "group": "one_hop",
+   "hit": [
+    1,
+    1
+   ],
+   "linked": false,
+   "decided_by": "llm",
+   "unusable_reply": false
+  },
+  {
+   "id": "factconsolidation_sh_6k:95",
+   "group": "one_hop",
+   "hit": [
+    1,
+    1
+   ],
+   "linked": false,
+   "decided_by": "llm",
+   "unusable_reply": false
+  },
+  {
+   "id": "factconsolidation_sh_6k:69",
+   "group": "one_hop",
+   "hit": [
+    1,
+    1
+   ],
+   "linked": false,
+   "decided_by": "llm",
+   "unusable_reply": false
+  },
+  {
+   "id": "factconsolidation_sh_32k:1",
+   "group": "one_hop",
+   "hit": [
+    1,
+    1
+   ],
+   "linked": false,
+   "decided_by": "llm",
+   "unusable_reply": false
+  },
+  {
+   "id": "factconsolidation_sh_32k:61",
+   "group": "one_hop",
+   "hit": [
+    1,
+    1
+   ],
+   "linked": false,
+   "decided_by": "llm",
+   "unusable_reply": false
+  },
+  {
+   "id": "factconsolidation_sh_32k:15",
+   "group": "one_hop",
+   "hit": [
+    1,
+    1
+   ],
+   "linked": false,
+   "decided_by": "llm",
+   "unusable_reply": false
+  },
+  {
+   "id": "factconsolidation_sh_32k:51",
+   "group": "one_hop",
+   "hit": [
+    1,
+    1
+   ],
+   "linked": false,
+   "decided_by": "llm",
+   "unusable_reply": false
+  },
+  {
+   "id": "factconsolidation_sh_32k:19",
+   "group": "one_hop",
+   "hit": [
+    1,
+    1
+   ],
+   "linked": false,
+   "decided_by": "llm",
+   "unusable_reply": false
+  },
+  {
+   "id": "factconsolidation_sh_32k:87",
+   "group": "one_hop",
+   "hit": [
+    1,
+    1
+   ],
+   "linked": false,
+   "decided_by": "llm",
+   "unusable_reply": false
+  },
+  {
+   "id": "factconsolidation_sh_32k:5",
+   "group": "one_hop",
+   "hit": [
+    1,
+    1
+   ],
+   "linked": false,
+   "decided_by": "llm",
+   "unusable_reply": false
+  },
+  {
+   "id": "factconsolidation_sh_32k:17",
+   "group": "one_hop",
+   "hit": [
+    1,
+    1
+   ],
+   "linked": false,
+   "decided_by": "llm",
+   "unusable_reply": false
+  },
+  {
+   "id": "factconsolidation_sh_32k:95",
+   "group": "one_hop",
+   "hit": [
+    1,
+    1
+   ],
+   "linked": false,
+   "decided_by": "llm",
+   "unusable_reply": false
+  },
+  {
+   "id": "factconsolidation_sh_32k:69",
+   "group": "one_hop",
+   "hit": [
+    1,
+    1
+   ],
+   "linked": false,
+   "decided_by": "llm",
+   "unusable_reply": false
+  },
+  {
+   "id": "factconsolidation_sh_64k:1",
+   "group": "one_hop",
+   "hit": [
+    1,
+    1
+   ],
+   "linked": false,
+   "decided_by": "llm",
+   "unusable_reply": false
+  },
+  {
+   "id": "factconsolidation_sh_64k:61",
+   "group": "one_hop",
+   "hit": [
+    1,
+    1
+   ],
+   "linked": false,
+   "decided_by": "llm",
+   "unusable_reply": false
+  },
+  {
+   "id": "factconsolidation_sh_64k:15",
+   "group": "one_hop",
+   "hit": [
+    1,
+    1
+   ],
+   "linked": false,
+   "decided_by": "llm",
+   "unusable_reply": false
+  },
+  {
+   "id": "factconsolidation_sh_64k:51",
+   "group": "one_hop",
+   "hit": [
+    1,
+    1
+   ],
+   "linked": false,
+   "decided_by": "llm",
+   "unusable_reply": false
+  },
+  {
+   "id": "factconsolidation_sh_64k:19",
+   "group": "one_hop",
+   "hit": [
+    1,
+    1
+   ],
+   "linked": false,
+   "decided_by": "llm",
+   "unusable_reply": false
+  },
+  {
+   "id": "factconsolidation_sh_64k:87",
+   "group": "one_hop",
+   "hit": [
+    1,
+    1
+   ],
+   "linked": false,
+   "decided_by": "llm",
+   "unusable_reply": false
+  },
+  {
+   "id": "factconsolidation_sh_64k:5",
+   "group": "one_hop",
+   "hit": [
+    1,
+    1
+   ],
+   "linked": false,
+   "decided_by": "llm",
+   "unusable_reply": false
+  },
+  {
+   "id": "factconsolidation_sh_64k:17",
+   "group": "one_hop",
+   "hit": [
+    1,
+    1
+   ],
+   "linked": false,
+   "decided_by": "llm",
+   "unusable_reply": false
+  },
+  {
+   "id": "factconsolidation_sh_64k:95",
+   "group": "one_hop",
+   "hit": [
+    1,
+    1
+   ],
+   "linked": false,
+   "decided_by": "llm",
+   "unusable_reply": false
+  },
+  {
+   "id": "e3038f8c",
+   "group": "conversation",
+   "type": "multi-session",
+   "hit": [
+    0,
+    0
+   ],
+   "linked": false,
+   "decided_by": "llm",
+   "unusable_reply": false
+  },
+  {
+   "id": "a346bb18",
+   "group": "conversation",
+   "type": "multi-session",
+   "hit": [
+    1,
+    1
+   ],
+   "linked": false,
+   "decided_by": "llm",
+   "unusable_reply": false
+  },
+  {
+   "id": "9d25d4e0",
+   "group": "conversation",
+   "type": "multi-session",
+   "hit": [
+    0,
+    0
+   ],
+   "linked": false,
+   "decided_by": "llm",
+   "unusable_reply": false
+  },
+  {
+   "id": "89941a94",
+   "group": "conversation",
+   "type": "knowledge-update",
+   "hit": [
+    1,
+    1
+   ],
+   "linked": true,
+   "decided_by": "llm",
+   "unusable_reply": false
+  },
+  {
+   "id": "6b168ec8",
+   "group": "conversation",
+   "type": "single-session-user",
+   "hit": [
+    1,
+    1
+   ],
+   "linked": false,
+   "decided_by": "llm",
+   "unusable_reply": false
+  },
+  {
+   "id": "gpt4_d84a3211",
+   "group": "conversation",
+   "type": "multi-session",
+   "hit": [
+    1,
+    0
+   ],
+   "linked": false,
+   "decided_by": "llm",
+   "unusable_reply": false
+  },
+  {
+   "id": "0a995998",
+   "group": "conversation",
+   "type": "multi-session",
+   "hit": [
+    1,
+    1
+   ],
+   "linked": false,
+   "decided_by": "llm",
+   "unusable_reply": false
+  },
+  {
+   "id": "e48988bc",
+   "group": "conversation",
+   "type": "single-session-assistant",
+   "hit": [
+    1,
+    1
+   ],
+   "linked": true,
+   "decided_by": "llm",
+   "unusable_reply": false
+  },
+  {
+   "id": "gpt4_2f8be40d",
+   "group": "conversation",
+   "type": "multi-session",
+   "hit": [
+    1,
+    0
+   ],
+   "linked": false,
+   "decided_by": "llm",
+   "unusable_reply": false
+  },
+  {
+   "id": "3fdac837",
+   "group": "conversation",
+   "type": "multi-session",
+   "hit": [
+    1,
+    1
+   ],
+   "linked": false,
+   "decided_by": "llm",
+   "unusable_reply": false
+  },
+  {
+   "id": "41275add",
+   "group": "conversation",
+   "type": "single-session-assistant",
+   "hit": [
+    1,
+    1
+   ],
+   "linked": false,
+   "decided_by": "llm",
+   "unusable_reply": false
+  },
+  {
+   "id": "gpt4_7ddcf75f",
+   "group": "conversation",
+   "type": "temporal-reasoning",
+   "hit": [
+    1,
+    1
+   ],
+   "linked": false,
+   "decided_by": "llm",
+   "unusable_reply": false
+  },
+  {
+   "id": "1a1907b4",
+   "group": "conversation",
+   "type": "single-session-preference",
+   "hit": [
+    1,
+    1
+   ],
+   "linked": false,
+   "decided_by": "llm",
+   "unusable_reply": false
+  },
+  {
+   "id": "gpt4_2312f94c",
+   "group": "conversation",
+   "type": "temporal-reasoning",
+   "hit": [
+    1,
+    1
+   ],
+   "linked": false,
+   "decided_by": "llm",
+   "unusable_reply": false
+  },
+  {
+   "id": "gpt4_59149c77",
+   "group": "conversation",
+   "type": "temporal-reasoning",
+   "hit": [
+    1,
+    1
+   ],
+   "linked": false,
+   "decided_by": "llm",
+   "unusable_reply": false
+  },
+  {
+   "id": "6a27ffc2",
+   "group": "conversation",
+   "type": "knowledge-update",
+   "hit": [
+    1,
+    1
+   ],
+   "linked": false,
+   "decided_by": "llm",
+   "unusable_reply": false
+  },
+  {
+   "id": "0bb5a684",
+   "group": "conversation",
+   "type": "temporal-reasoning",
+   "hit": [
+    1,
+    1
+   ],
+   "linked": true,
+   "decided_by": "llm",
+   "unusable_reply": false
+  },
+  {
+   "id": "gpt4_ab202e7f",
+   "group": "conversation",
+   "type": "multi-session",
+   "hit": [
+    0,
+    0
+   ],
+   "linked": false,
+   "decided_by": "llm",
+   "unusable_reply": false
+  },
+  {
+   "id": "5e1b23de",
+   "group": "conversation",
+   "type": "temporal-reasoning",
+   "hit": [
+    1,
+    1
+   ],
+   "linked": false,
+   "decided_by": "llm",
+   "unusable_reply": false
+  },
+  {
+   "id": "gpt4_1a1dc16d",
+   "group": "conversation",
+   "type": "temporal-reasoning",
+   "hit": [
+    1,
+    1
+   ],
+   "linked": false,
+   "decided_by": "llm",
+   "unusable_reply": false
+  },
+  {
+   "id": "27016adc",
+   "group": "conversation",
+   "type": "multi-session",
+   "hit": [
+    1,
+    0
+   ],
+   "linked": false,
+   "decided_by": "llm",
+   "unusable_reply": false
+  },
+  {
+   "id": "311778f1",
+   "group": "conversation",
+   "type": "single-session-user",
+   "hit": [
+    1,
+    1
+   ],
+   "linked": false,
+   "decided_by": "llm",
+   "unusable_reply": false
+  },
+  {
+   "id": "ad7109d1",
+   "group": "conversation",
+   "type": "single-session-user",
+   "hit": [
+    1,
+    1
+   ],
+   "linked": false,
+   "decided_by": "llm",
+   "unusable_reply": false
+  },
+  {
+   "id": "1b9b7252",
+   "group": "conversation",
+   "type": "single-session-assistant",
+   "hit": [
+    1,
+    1
+   ],
+   "linked": true,
+   "decided_by": "llm",
+   "unusable_reply": false
+  },
+  {
+   "id": "ccb36322",
+   "group": "conversation",
+   "type": "single-session-user",
+   "hit": [
+    1,
+    1
+   ],
+   "linked": false,
+   "decided_by": "llm",
+   "unusable_reply": false
+  },
+  {
+   "id": "36b9f61e",
+   "group": "conversation",
+   "type": "multi-session",
+   "hit": [
+    1,
+    1
+   ],
+   "linked": false,
+   "decided_by": "llm",
+   "unusable_reply": false
+  },
+  {
+   "id": "577d4d32",
+   "group": "conversation",
+   "type": "single-session-user",
+   "hit": [
+    1,
+    1
+   ],
+   "linked": false,
+   "decided_by": "llm",
+   "unusable_reply": false
+  },
+  {
+   "id": "8b9d4367",
+   "group": "conversation",
+   "type": "single-session-assistant",
+   "hit": [
+    1,
+    1
+   ],
+   "linked": false,
+   "decided_by": "llm",
+   "unusable_reply": false
+  },
+  {
+   "id": "gpt4_a2d1d1f6",
+   "group": "conversation",
+   "type": "temporal-reasoning",
+   "hit": [
+    1,
+    1
+   ],
+   "linked": false,
+   "decided_by": "llm",
+   "unusable_reply": false
+  },
+  {
+   "id": "b86304ba",
+   "group": "conversation",
+   "type": "single-session-user",
+   "hit": [
+    1,
+    1
+   ],
+   "linked": false,
+   "decided_by": "llm",
+   "unusable_reply": false
+  },
+  {
+   "id": "5025383b",
+   "group": "conversation",
+   "type": "multi-session",
+   "hit": [
+    0,
+    0
+   ],
+   "linked": false,
+   "decided_by": "llm",
+   "unusable_reply": false
+  },
+  {
+   "id": "2788b940",
+   "group": "conversation",
+   "type": "multi-session",
+   "hit": [
+    0,
+    0
+   ],
+   "linked": false,
+   "decided_by": "llm",
+   "unusable_reply": false
+  },
+  {
+   "id": "e831120c",
+   "group": "conversation",
+   "type": "multi-session",
+   "hit": [
+    1,
+    1
+   ],
+   "linked": false,
+   "decided_by": "llm",
+   "unusable_reply": false
+  },
+  {
+   "id": "d682f1a2",
+   "group": "conversation",
+   "type": "multi-session",
+   "hit": [
+    1,
+    1
+   ],
+   "linked": false,
+   "decided_by": "llm",
+   "unusable_reply": false
+  },
+  {
+   "id": "51a45a95",
+   "group": "conversation",
+   "type": "single-session-user",
+   "hit": [
+    1,
+    1
+   ],
+   "linked": false,
+   "decided_by": "llm",
+   "unusable_reply": false
+  },
+  {
+   "id": "gpt4_af6db32f",
+   "group": "conversation",
+   "type": "temporal-reasoning",
+   "hit": [
+    1,
+    1
+   ],
+   "linked": false,
+   "decided_by": "llm",
+   "unusable_reply": false
+  },
+  {
+   "id": "7527f7e2",
+   "group": "conversation",
+   "type": "single-session-user",
+   "hit": [
+    1,
+    1
+   ],
+   "linked": false,
+   "decided_by": "llm",
+   "unusable_reply": false
+  },
+  {
+   "id": "e4e14d04",
+   "group": "conversation",
+   "type": "temporal-reasoning",
+   "hit": [
+    1,
+    1
+   ],
+   "linked": true,
+   "decided_by": "llm",
+   "unusable_reply": false
+  },
+  {
+   "id": "0db4c65d",
+   "group": "conversation",
+   "type": "temporal-reasoning",
+   "hit": [
+    1,
+    1
+   ],
+   "linked": true,
+   "decided_by": "llm",
+   "unusable_reply": false
+  },
+  {
+   "id": "gpt4_194be4b3",
+   "group": "conversation",
+   "type": "multi-session",
+   "hit": [
+    0,
+    0
+   ],
+   "linked": false,
+   "decided_by": "llm",
+   "unusable_reply": false
+  },
+  {
+   "id": "gpt4_0b2f1d21",
+   "group": "conversation",
+   "type": "temporal-reasoning",
+   "hit": [
+    1,
+    1
+   ],
+   "linked": false,
+   "decided_by": "llm",
+   "unusable_reply": false
+  },
+  {
+   "id": "gpt4_2f584639",
+   "group": "conversation",
+   "type": "temporal-reasoning",
+   "hit": [
+    1,
+    0
+   ],
+   "linked": false,
+   "decided_by": "llm",
+   "unusable_reply": false
+  },
+  {
+   "id": "6c49646a",
+   "group": "conversation",
+   "type": "multi-session",
+   "hit": [
+    1,
+    1
+   ],
+   "linked": false,
+   "decided_by": "llm",
+   "unusable_reply": false
+  },
+  {
+   "id": "d851d5ba",
+   "group": "conversation",
+   "type": "multi-session",
+   "hit": [
+    1,
+    1
+   ],
+   "linked": false,
+   "decided_by": "llm",
+   "unusable_reply": false
+  },
+  {
+   "id": "9a707b82",
+   "group": "conversation",
+   "type": "temporal-reasoning",
+   "hit": [
+    1,
+    0
+   ],
+   "linked": false,
+   "decided_by": "llm",
+   "unusable_reply": false
+  },
+  {
+   "id": "gpt4_d6585ce8",
+   "group": "conversation",
+   "type": "temporal-reasoning",
+   "hit": [
+    0,
+    0
+   ],
+   "linked": false,
+   "decided_by": "llm",
+   "unusable_reply": false
+  },
+  {
+   "id": "7a8d0b71",
+   "group": "conversation",
+   "type": "single-session-assistant",
+   "hit": [
+    1,
+    1
+   ],
+   "linked": false,
+   "decided_by": "llm",
+   "unusable_reply": false
+  },
+  {
+   "id": "gpt4_9a159967",
+   "group": "conversation",
+   "type": "temporal-reasoning",
+   "hit": [
+    0,
+    0
+   ],
+   "linked": false,
+   "decided_by": "llm",
+   "unusable_reply": false
+  },
+  {
+   "id": "d01c6aa8",
+   "group": "conversation",
+   "type": "temporal-reasoning",
+   "hit": [
+    0,
+    0
+   ],
+   "linked": false,
+   "decided_by": "llm",
+   "unusable_reply": false
+  },
+  {
+   "id": "07b6f563",
+   "group": "conversation",
+   "type": "single-session-preference",
+   "hit": [
+    1,
+    1
+   ],
+   "linked": false,
+   "decided_by": "llm",
+   "unusable_reply": false
+  },
+  {
+   "id": "gpt4_2f56ae70",
+   "group": "conversation",
+   "type": "temporal-reasoning",
+   "hit": [
+    1,
+    1
+   ],
+   "linked": false,
+   "decided_by": "llm",
+   "unusable_reply": false
+  },
+  {
+   "id": "gpt4_7fce9456",
+   "group": "conversation",
+   "type": "multi-session",
+   "hit": [
+    0,
+    0
+   ],
+   "linked": true,
+   "decided_by": "llm",
+   "unusable_reply": false
+  },
+  {
+   "id": "00ca467f",
+   "group": "conversation",
+   "type": "multi-session",
+   "hit": [
+    1,
+    1
+   ],
+   "linked": false,
+   "decided_by": "llm",
+   "unusable_reply": false
+  },
+  {
+   "id": "b46e15ee",
+   "group": "conversation",
+   "type": "temporal-reasoning",
+   "hit": [
+    1,
+    1
+   ],
+   "linked": false,
+   "decided_by": "llm",
+   "unusable_reply": false
+  },
+  {
+   "id": "61f8c8f8",
+   "group": "conversation",
+   "type": "multi-session",
+   "hit": [
+    1,
+    1
+   ],
+   "linked": false,
+   "decided_by": "llm",
+   "unusable_reply": false
+  },
+  {
+   "id": "6ade9755",
+   "group": "conversation",
+   "type": "single-session-user",
+   "hit": [
+    1,
+    1
+   ],
+   "linked": false,
+   "decided_by": "llm",
+   "unusable_reply": false
+  },
+  {
+   "id": "1de5cff2",
+   "group": "conversation",
+   "type": "single-session-assistant",
+   "hit": [
+    1,
+    1
+   ],
+   "linked": true,
+   "decided_by": "llm",
+   "unusable_reply": false
+  },
+  {
+   "id": "26bdc477",
+   "group": "conversation",
+   "type": "knowledge-update",
+   "hit": [
+    1,
+    1
+   ],
+   "linked": false,
+   "decided_by": "llm",
+   "unusable_reply": false
+  },
+  {
+   "id": "b759caee",
+   "group": "conversation",
+   "type": "single-session-assistant",
+   "hit": [
+    1,
+    1
+   ],
+   "linked": true,
+   "decided_by": "llm",
+   "unusable_reply": false
+  },
+  {
+   "id": "f35224e0",
+   "group": "conversation",
+   "type": "multi-session",
+   "hit": [
+    1,
+    1
+   ],
+   "linked": false,
+   "decided_by": "llm",
+   "unusable_reply": false
+  },
+  {
+   "id": "38146c39",
+   "group": "conversation",
+   "type": "single-session-preference",
+   "hit": [
+    0,
+    0
+   ],
+   "linked": false,
+   "decided_by": "llm",
+   "unusable_reply": false
+  },
+  {
+   "id": "0e5e2d1a",
+   "group": "conversation",
+   "type": "single-session-assistant",
+   "hit": [
+    1,
+    1
+   ],
+   "linked": false,
+   "decided_by": "llm",
+   "unusable_reply": false
+  },
+  {
+   "id": "ef9cf60a",
+   "group": "conversation",
+   "type": "multi-session",
+   "hit": [
+    1,
+    1
+   ],
+   "linked": false,
+   "decided_by": "llm",
+   "unusable_reply": false
+  },
+  {
+   "id": "eac54adc",
+   "group": "conversation",
+   "type": "temporal-reasoning",
+   "hit": [
+    1,
+    1
+   ],
+   "linked": false,
+   "decided_by": "llm",
+   "unusable_reply": false
+  },
+  {
+   "id": "gpt4_1e4a8aeb",
+   "group": "conversation",
+   "type": "temporal-reasoning",
+   "hit": [
+    1,
+    1
+   ],
+   "linked": true,
+   "decided_by": "llm",
+   "unusable_reply": false
+  },
+  {
+   "id": "1d4da289",
+   "group": "conversation",
+   "type": "single-session-assistant",
+   "hit": [
+    1,
+    1
+   ],
+   "linked": false,
+   "decided_by": "llm",
+   "unusable_reply": false
+  },
+  {
+   "id": "gpt4_d31cdae3",
+   "group": "conversation",
+   "type": "temporal-reasoning",
+   "hit": [
+    1,
+    0
+   ],
+   "linked": false,
+   "decided_by": "llm",
+   "unusable_reply": false
+  },
+  {
+   "id": "gpt4_7f6b06db",
+   "group": "conversation",
+   "type": "temporal-reasoning",
+   "hit": [
+    0,
+    0
+   ],
+   "linked": false,
+   "decided_by": "llm",
+   "unusable_reply": false
+  },
+  {
+   "id": "ef66a6e5",
+   "group": "conversation",
+   "type": "multi-session",
+   "hit": [
+    1,
+    1
+   ],
+   "linked": false,
+   "decided_by": "llm",
+   "unusable_reply": false
+  },
+  {
+   "id": "c960da58",
+   "group": "conversation",
+   "type": "single-session-user",
+   "hit": [
+    1,
+    1
+   ],
+   "linked": false,
+   "decided_by": "llm",
+   "unusable_reply": false
+  },
+  {
+   "id": "gpt4_fa19884c",
+   "group": "conversation",
+   "type": "temporal-reasoning",
+   "hit": [
+    1,
+    1
+   ],
+   "linked": true,
+   "decided_by": "llm",
+   "unusable_reply": false
+  },
+  {
+   "id": "gpt4_2f91af09",
+   "group": "conversation",
+   "type": "multi-session",
+   "hit": [
+    1,
+    1
+   ],
+   "linked": false,
+   "decided_by": "llm",
+   "unusable_reply": false
+  },
+  {
+   "id": "55241a1f",
+   "group": "conversation",
+   "type": "multi-session",
+   "hit": [
+    1,
+    0
+   ],
+   "linked": true,
+   "decided_by": "llm",
+   "unusable_reply": false
+  },
+  {
+   "id": "d6062bb9",
+   "group": "conversation",
+   "type": "multi-session",
+   "hit": [
+    1,
+    1
+   ],
+   "linked": true,
+   "decided_by": "llm",
+   "unusable_reply": false
+  },
+  {
+   "id": "545bd2b5",
+   "group": "conversation",
+   "type": "single-session-user",
+   "hit": [
+    1,
+    1
+   ],
+   "linked": false,
+   "decided_by": "llm",
+   "unusable_reply": false
+  },
+  {
+   "id": "2ebe6c92",
+   "group": "conversation",
+   "type": "temporal-reasoning",
+   "hit": [
+    1,
+    1
+   ],
+   "linked": false,
+   "decided_by": "llm",
+   "unusable_reply": false
+  },
+  {
+   "id": "6f9b354f",
+   "group": "conversation",
+   "type": "single-session-user",
+   "hit": [
+    1,
+    1
+   ],
+   "linked": false,
+   "decided_by": "llm",
+   "unusable_reply": false
+  },
+  {
+   "id": "a40e080f",
+   "group": "conversation",
+   "type": "single-session-assistant",
+   "hit": [
+    1,
+    1
+   ],
+   "linked": false,
+   "decided_by": "llm",
+   "unusable_reply": false
+  },
+  {
+   "id": "129d1232",
+   "group": "conversation",
+   "type": "multi-session",
+   "hit": [
+    1,
+    0
+   ],
+   "linked": false,
+   "decided_by": "llm",
+   "unusable_reply": false
+  },
+  {
+   "id": "9aaed6a3",
+   "group": "conversation",
+   "type": "multi-session",
+   "hit": [
+    1,
+    1
+   ],
+   "linked": false,
+   "decided_by": "llm",
+   "unusable_reply": false
+  },
+  {
+   "id": "gpt4_98f46fc6",
+   "group": "conversation",
+   "type": "temporal-reasoning",
+   "hit": [
+    0,
+    1
+   ],
+   "linked": false,
+   "decided_by": "llm",
+   "unusable_reply": false
+  },
+  {
+   "id": "982b5123",
+   "group": "conversation",
+   "type": "temporal-reasoning",
+   "hit": [
+    1,
+    1
+   ],
+   "linked": false,
+   "decided_by": "llm",
+   "unusable_reply": false
+  },
+  {
+   "id": "561fabcd",
+   "group": "conversation",
+   "type": "single-session-assistant",
+   "hit": [
+    1,
+    1
+   ],
+   "linked": false,
+   "decided_by": "llm",
+   "unusable_reply": false
+  },
+  {
+   "id": "d905b33f",
+   "group": "conversation",
+   "type": "multi-session",
+   "hit": [
+    1,
+    1
+   ],
+   "linked": true,
+   "decided_by": "llm",
+   "unusable_reply": false
+  },
+  {
+   "id": "5831f84d",
+   "group": "conversation",
+   "type": "knowledge-update",
+   "hit": [
+    1,
+    1
+   ],
+   "linked": false,
+   "decided_by": "llm",
+   "unusable_reply": false
+  },
+  {
+   "id": "2a1811e2",
+   "group": "conversation",
+   "type": "temporal-reasoning",
+   "hit": [
+    1,
+    1
+   ],
+   "linked": false,
+   "decided_by": "llm",
+   "unusable_reply": false
+  }
+ ]
+}

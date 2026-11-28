@@ -74,6 +74,23 @@ Own measures (`scripts/eval_multistep.py`, `scripts/eval_multistep_check.py`), `
 1660 Ti machine. *Time to rank all facts of the chained-facts texts (455 to 18,332 facts). The engine's extra episode
 search was unit-tested but not benchmarked.
 
+#### `multi_step="auto"`: let the planner decide
+With a model, `MemoryEngine(llm_provider=..., multi_step="auto")` asks the query planner whether a question needs linked
+facts, and uses one extra round (on original messages) only then. Queries settled by phrase rules never get it.
+
+Live test on 200 questions not used to write the instruction (`scripts/eval_multistep_switch.py`, planner
+`gpt-oss-120b`, about 550 tokens per question); share of questions where the needed text was retrieved:
+
+| Questions | never | always | **auto** | auto switched on | auto minus never (95% interval) |
+|---|---|---|---|---|---|
+| Linked facts (85) | 38.8% | 52.9% | **49.4%** | 73 of 85 | +2.4 to +18.8 points |
+| Conversations (86) | 84.9% | 76.7% | **83.7%** | 14 of 86 | -3.5 to 0 (one question lost) |
+| One-step facts (29) | 100% | 100% | **100%** | 0 of 29 | no change |
+
+It keeps most of the linked-fact gain and nearly all conversation recall. It measures retrieval, not answers, with one
+planner model; other models may decide differently. The planner call costs tokens (already made for unsure queries
+when a model is configured).
+
 ## 4. LTM and adaptive retrieval (L4/L5)
 Promote facts with `LTMStore.promote_fact` (see `LTMPromotionRouter` for policy). `AdaptiveRetriever.retrieve_adaptive`
 tries exact lookup first, then hybrid search, escalates for verbatim requests, and **abstains** when nothing is relevant.

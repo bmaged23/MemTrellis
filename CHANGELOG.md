@@ -17,6 +17,7 @@ Current state and open gaps: `reports/milestones/STATUS-2026-11-28.md`.
 - M17 (optional, stdlib-only): OpenAI-compatible providers with enforced budget triplet, framework-neutral service and chat-history adapters in `agent_memory.integrations`.
 
 ### Changed
+- `multi_step="auto"`: the query planner decides per question whether to search again for linked facts.
 - Faster similarity search (numpy used when installed; optional extra `fast`); vectors saved in batches.
 - Optional multi-step retrieval for linked facts (`multi_step`, off by default).
 - `QueryBudget` limits are enforced when a budget is passed to `AdaptiveRetriever`.

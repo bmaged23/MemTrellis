@@ -97,7 +97,8 @@ been measured. The library's `LongMemEval` / `MemoryAgentBench` adapter classes 
 - Search compares the query with every stored vector: about 40 ms at 10,000 items with `numpy` (`.[fast]`), about
   275 ms without it. There is no approximate-nearest-neighbour index.
 - Questions that need chains of facts retrieve poorly by default. `multi_step=1` helps them (32.5% to 51%) but hurts
-  ordinary conversation questions (84.9% to 76.3%), so it is opt-in ([details](docs/guide.md#questions-that-need-linked-facts-multi_step)).
+  ordinary conversation questions (84.9% to 76.3%), so it is opt-in. `multi_step="auto"` lets the model planner decide per question (linked facts 38.8% to 49.4%,
+  conversations 84.9% to 83.7%) ([details](docs/guide.md#questions-that-need-linked-facts-multi_step)).
 - Pre-1.0: no schema migration tool ([migration notes](docs/migration.md)).
 
 ## Development

@@ -2,10 +2,13 @@
 
 import asyncio
 
+import pytest
+
 from agent_memory.api.engine import MemoryEngine
 from agent_memory.core.models import Event
 from agent_memory.core.protocols import EmbeddingBatch, EmbeddingMetadata
 from agent_memory.indexing.summary_index import DualEpisodeIndex
+from agent_memory.testing.fakes import FakeLLMProvider
 
 WORDS = ["book", "orwell", "orwellwife", "spain", "weather", "music", "garden"]
 
@@ -79,3 +82,44 @@ def test_engine_reaches_linked_episodes_only_with_multi_step():
     assert "orwell orwellwife" not in run(0)
     assert "orwell orwellwife" in run(1)
     assert MemoryEngine().multi_step == 0
+
+
+def test_auto_follows_links_only_when_the_planner_says_so():
+    prompts = []
+
+    class Planner(FakeLLMProvider):
+        async def generate(self, request):
+            prompts.append(request.messages[0]["content"])
+            linked = "chain" in request.messages[0]["content"].split("Query: ")[-1]
+            return await FakeLLMProvider('{"facts": false, "summaries": true, "exact": false, "linked": %s}'
+                                         % str(linked).lower()).generate(request)
+
+    eng = MemoryEngine(embedding_provider=_Words(), llm_provider=Planner(), multi_step="auto", auto_facts=False,
+                       auto_episodes=False)
+    for i, text in enumerate(FACTS):
+        eng.ingest("t", "u", "c", "user", text)
+    linked = asyncio.run(eng.retrieve("t", "book chain"))
+    assert linked["linked"] and linked["depth"] == "D3" and linked["episodes"] == []
+    plain = asyncio.run(eng.retrieve("t", "book"))
+    assert not plain["linked"] and plain["depth"] == "D2"
+    assert all('"linked"' in p for p in prompts)
+
+
+def test_default_planner_prompt_does_not_mention_links():
+    seen = []
+
+    class Spy(FakeLLMProvider):
+        async def generate(self, request):
+            seen.append(request.messages[0]["content"])
+            return await FakeLLMProvider('{"exact": false, "linked": true}').generate(request)
+
+    eng = MemoryEngine(llm_provider=Spy(), auto_facts=False)
+    result = asyncio.run(eng.retrieve("t", "book"))
+    assert not result["linked"] and "linked" not in seen[0] and "{extra}" not in seen[0]
+
+
+def test_auto_needs_a_model_that_may_be_asked():
+    for kwargs in ({"multi_step": "auto"}, {"multi_step": "always"},
+                   {"multi_step": "auto", "llm_provider": FakeLLMProvider(), "query_planner": "rules"}):
+        with pytest.raises(ValueError):
+            MemoryEngine(**kwargs)

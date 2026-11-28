@@ -2,7 +2,7 @@
 
 import dataclasses
 import uuid
-from typing import Any, Dict, List, Optional, Tuple
+from typing import Any, Dict, List, Optional, Tuple, Union
 
 from agent_memory.api.session import MemorySession
 from agent_memory.consolidation.facts import FactReconciler, FactReconciliationOp
@@ -50,7 +50,7 @@ class MemoryEngine:
         exact_k: int = 10,
         exact_episodes: int = 5,
         user_message_bonus: float = 0.05,
-        multi_step: int = 0,
+        multi_step: Union[int, str] = 0,
         block_injections: bool = False,
         redact_pii: Optional[str] = None,
         redactor: Optional[PIIRedactor] = None,
@@ -85,7 +85,12 @@ class MemoryEngine:
         self.fact_reconciler = FactReconciler()
         self.fact_extractor = StructuredFactExtractor(llm_provider=llm_provider or FakeLLMProvider())
         self.retrieval_router = STMRetrievalRouter(phrases=phrases)
-        self.planner = RetrievalPlanner(self.retrieval_router, llm_provider, mode=query_planner)
+        if isinstance(multi_step, str) and multi_step != "auto":
+            raise ValueError('multi_step must be a number or "auto"')
+        if multi_step == "auto" and (llm_provider is None or query_planner == "rules"):
+            raise ValueError('multi_step="auto" needs an llm_provider and a planner that may ask it')
+        self.planner = RetrievalPlanner(self.retrieval_router, llm_provider, mode=query_planner,
+                                        detect_links=multi_step == "auto")
         self.top_k = top_k
         # exact-text retrieval: how many messages, from how many episodes, and the preference for user messages
         self.exact_k = exact_k
@@ -298,7 +303,8 @@ class MemoryEngine:
             found = [ep for ep, _ in scored if not project_id or ep.project_id in (None, project_id)]
             if plan.exact:
                 source_episode_ids = [ep.episode_id for ep in found]
-                exact_events = await self._exact_events(tenant_id, query, found, project_id)
+                steps = int(plan.linked) if self.multi_step == "auto" else int(self.multi_step)
+                exact_events = await self._exact_events(tenant_id, query, found, project_id, steps)
             else:
                 episodes = found
 
@@ -310,11 +316,12 @@ class MemoryEngine:
             "facts": facts,
             "episodes": episodes,
             "fallback_events": exact_events,
+            "linked": plan.linked,
             "source_episode_ids": source_episode_ids,
         }
 
     async def _exact_events(
-        self, tenant_id: str, query: str, episodes: List[Episode], project_id: Optional[str]
+        self, tenant_id: str, query: str, episodes: List[Episode], project_id: Optional[str], steps: int = 0
     ) -> List[Event]:
         """Original messages: those behind the matched episodes, plus word matches not yet in any episode."""
         candidates: Dict[str, Event] = {}
@@ -332,7 +339,7 @@ class MemoryEngine:
             pool = [e for e in candidates.values() if not project_id or e.project_id in (None, project_id)]
             return sorted(pool, key=lambda e: (e.created_at, e.conversation_id, e.ordinal))
 
-        if self.multi_step > 0:  # linked facts may sit in episodes the question alone does not reach
+        if steps > 0:  # linked facts may sit in episodes the question alone does not reach
             seeds = await self.dual_index.rank_events(tenant_id, query, in_scope(), FOLLOW_UP_SEEDS,
                                                       user_bonus=self.user_message_bonus)
             for follow_up in self.dual_index.follow_up_queries(query, seeds):
@@ -343,7 +350,7 @@ class MemoryEngine:
                             candidates.setdefault(event.event_id, event)
         pool = in_scope()
         best = await self.dual_index.rank_events(tenant_id, query, pool, self.exact_k,
-                                                 user_bonus=self.user_message_bonus, steps=self.multi_step)
+                                                 user_bonus=self.user_message_bonus, steps=steps)
         keep = {e.event_id for e in best}
         return [e for e in pool if e.event_id in keep]
 
