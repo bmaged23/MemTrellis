@@ -10,7 +10,7 @@ including the **exact original words**, as a token-bounded prompt through a smal
 
 ## Why use it
 
-| | |
+| Feature | What you get |
 |---|---|
 | **Original words are kept** | An append-only, hash-chained ledger is the source of truth |
 | **Planned retrieval** | Each question gets facts, summaries or the exact messages |
@@ -215,7 +215,7 @@ final answers). The embedding model used, `Qwen3-Embedding-0.6B`, ran locally an
 
 ## Learn more
 
-| | |
+| Topic | Link |
 |---|---|
 | **GitHub repository** | [github.com/bmaged23/MemTrellis](https://github.com/bmaged23/MemTrellis) |
 | HTTP API and every setting | [API documentation](https://github.com/bmaged23/MemTrellis/blob/main/docs/api/README.md) |
