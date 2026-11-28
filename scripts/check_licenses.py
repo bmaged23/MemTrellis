@@ -10,6 +10,7 @@ import tomllib
 ROOT = Path(__file__).resolve().parent.parent
 STDLIB = set(sys.stdlib_module_names)
 # Optional extras: allowed ONLY in these files, which must import them lazily.
+SERVER_EXTRA = {"fastapi", "pydantic", "uvicorn"}
 OPTIONAL = {
     "src/agent_memory/integrations/hf_embeddings.py": {"torch", "sentence_transformers"},
     "src/agent_memory/indexing/vectors.py": {"numpy"},
@@ -35,6 +36,9 @@ def main() -> int:
                 names = [node.module.split(".")[0]]
             for n in names:
                 if n in OPTIONAL.get(str(py.relative_to(ROOT)), set()) and node.col_offset > 0:
+                    continue
+                # the server package is an optional extra that the core never imports
+                if py.relative_to(ROOT).parts[:3] == ("src", "agent_memory", "server") and n in SERVER_EXTRA:
                     continue
                 if n not in STDLIB and n != "agent_memory":
                     third_party.setdefault(n, set()).add(str(py.relative_to(ROOT)))

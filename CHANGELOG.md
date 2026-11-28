@@ -16,6 +16,10 @@ Current state and open gaps: `reports/milestones/STATUS-2026-11-28.md`.
   CI workflow, license check, `py.typed`.
 - M17 (optional, stdlib-only): OpenAI-compatible providers with enforced budget triplet, framework-neutral service and chat-history adapters in `agent_memory.integrations`.
 
+### Added
+- Optional HTTP service (`memtrellis[server]`, `python -m agent_memory.server`) with per-tenant API keys, Docker image and
+  compose file.
+
 ### Changed
 - `multi_step="auto"`: the query planner decides per question whether to search again for linked facts.
 - Faster similarity search (numpy used when installed; optional extra `fast`); vectors saved in batches.

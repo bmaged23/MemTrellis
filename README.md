@@ -50,6 +50,15 @@ engine = MemoryEngine(db_path="memory.db", llm_provider=llm, embedding_provider=
 With a model, facts and summaries are produced automatically (**this spends tokens**). Any object implementing
 `LLMProvider`, `EmbeddingProvider` or `TokenCounter` (`agent_memory.core.protocols`) works.
 
+## Run as a service (Docker)
+
+```bash
+cp .env.example .env      # set MEMTRELLIS_API_KEYS=<24+ char key>:<tenant>
+docker compose up --build # http://127.0.0.1:8000
+```
+
+A web API for any language; server-to-server only, one worker, bring your own TLS. See [docs/server.md](docs/server.md).
+
 ## What happens automatically
 
 | You call | The engine does |
@@ -110,4 +119,4 @@ ruff check . && mypy src --python-version 3.10 --ignore-missing-imports
 python scripts/check_licenses.py
 ```
 
-[Project overview](docs/project-overview.md) · [Guide](docs/guide.md) · [Operator playbook](docs/operator-playbook.md) · [Changelog](CHANGELOG.md) · [Third-party notices](NOTICE.md) · MIT licensed.
+[Project overview](docs/project-overview.md) · [Guide](docs/guide.md) · [HTTP service](docs/server.md) · [Operator playbook](docs/operator-playbook.md) · [Changelog](CHANGELOG.md) · [Third-party notices](NOTICE.md) · MIT licensed.

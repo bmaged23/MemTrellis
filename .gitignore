@@ -9,3 +9,7 @@ build/
 *.egg-info/
 .venv/
 *.pdf
+.env
+.env.*
+!.env.example
+*.db

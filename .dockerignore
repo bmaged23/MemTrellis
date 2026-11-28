@@ -1,0 +1,11 @@
+# send only what the image needs; never local secrets, databases or environments
+*
+!pyproject.toml
+!README.md
+!LICENSE
+!src
+!docker/constraints.txt
+**/__pycache__
+**/*.py[cod]
+**/*.db
+**/.env*

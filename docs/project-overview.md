@@ -53,6 +53,7 @@ Indexing happens before a read needs it, or ahead of time with `start_background
 | Access rules | `security/acl.py` | No (sessions enforce scope) |
 | Reliability | `reliability/` (load, latency, backup/restore, release gates) | Tools |
 | Integrations | `integrations/` (OpenAI-compatible, Hugging Face, service layer) | Optional |
+| HTTP service | `server/` (see [server](server.md)); `Dockerfile`, `compose.yaml` | Optional |
 | Evaluation | `evaluation/`, `scripts/eval_*.py` | Tools |
 
 ## 4. Main settings of `MemoryEngine`

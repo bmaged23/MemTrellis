@@ -10,7 +10,7 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with: { python-version: "${{ matrix.python }}" }
-      - run: pip install -e '.[dev]'
+      - run: pip install -e '.[dev,server]'
       - run: pytest            # offline; no credentials or network needed
       - run: python -m agent_memory smoke
       - run: python scripts/check_licenses.py
@@ -23,6 +23,15 @@ jobs:
       - run: pip install ruff==0.17.6 mypy==2.4.1
       - run: ruff check .
       - run: mypy src --python-version 3.10 --ignore-missing-imports
+  docker:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: docker build -t memtrellis:ci .
+      - run: |
+          docker run -d --name mt -p 8000:8000 -e MEMTRELLIS_API_KEYS="ci-only-key-000000000000000000:ci" memtrellis:ci
+          for i in $(seq 1 20); do curl -fs http://127.0.0.1:8000/health && exit 0; sleep 2; done
+          docker logs mt; exit 1
   package:
     runs-on: ubuntu-latest
     steps:
