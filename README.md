@@ -241,4 +241,4 @@ pip install -e '.[dev,server]' && pytest
 
 ## 📄 License
 
-[MIT](LICENSE) © 2026 Bola Nessim · [Third-party notices](NOTICE.md) · [Changelog](CHANGELOG.md)
+[MIT](LICENSE) © 2026 Bola Maged · [Third-party notices](NOTICE.md) · [Changelog](CHANGELOG.md)
